@@ -1,0 +1,16 @@
+Basta una parola, come “stop”, per dare un comando. Ma come può un computer riconoscerla quando cambiano la voce o il rumore di fondo?
+
+Speech Commands è un progetto di gruppo realizzato per il corso di Foundations of Deep Learning. L’obiettivo: riconoscere dieci brevi comandi vocali in inglese, distinguendoli anche dal silenzio e dalle altre parole.
+
+Il progetto confronta cinque configurazioni e include una demo locale: si può registrare una parola o caricare un file audio, vedere la previsione del modello e confrontarla con le alternative.
+
+Sul test finale, composto da 3.081 registrazioni tenute separate dall’addestramento e dalla scelta del modello, la configurazione selezionata ha classificato correttamente circa il 93% degli esempi.
+
+Un risultato interessante emerge aggiungendo rumore: le prestazioni diminuiscono. Per questo il lavoro comprende anche l’analisi degli errori, per capire in quali condizioni il riconoscimento diventa più difficile.
+
+Nell’immagine, un esempio reale della demo: “stop” viene riconosciuto correttamente con il 99,5% di confidenza. È il punteggio di quella singola previsione, distinto dal risultato complessivo del test.
+
+Codice, risultati e documentazione del progetto:
+https://github.com/Laimon99/fdl-speech-commands-experiment
+
+#DeepLearning #MachineLearning #SpeechRecognition

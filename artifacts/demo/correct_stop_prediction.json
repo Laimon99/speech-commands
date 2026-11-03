@@ -1,0 +1,19 @@
+{
+  "audio_path": "artifacts/demo/stop_scv1-027920.wav",
+  "confidence": 0.9953480362892151,
+  "predicted_label": "stop",
+  "top_3": [
+    {
+      "label": "stop",
+      "probability": 0.9953480362892151
+    },
+    {
+      "label": "up",
+      "probability": 0.004639160819351673
+    },
+    {
+      "label": "off",
+      "probability": 6.186325663293246E-06
+    }
+  ]
+}

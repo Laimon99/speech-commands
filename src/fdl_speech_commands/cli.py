@@ -206,6 +206,35 @@ def infer_command(
     console.print_json(json.dumps(predict_file(audio, model, config, output_json)))
 
 
+@app.command("app")
+def app_command(
+    port: Annotated[int, typer.Option(min=1, max=65_535, help="Local web server port.")] = 8501,
+    open_browser: Annotated[
+        bool,
+        typer.Option(
+            "--open-browser/--no-open-browser",
+            help="Open the testing interface in the default browser.",
+        ),
+    ] = True,
+) -> None:
+    """Launch the local microphone/upload inference interface."""
+    import sys
+
+    from streamlit.web import cli as streamlit_cli
+
+    webapp_path = Path(__file__).with_name("webapp.py")
+    sys.argv = [
+        "streamlit",
+        "run",
+        str(webapp_path),
+        "--server.address=localhost",
+        f"--server.port={port}",
+        f"--server.headless={str(not open_browser).lower()}",
+        "--browser.gatherUsageStats=false",
+    ]
+    streamlit_cli.main()
+
+
 @app.command("smoke-test")
 def smoke_test() -> None:
     """Validate feature extraction and every model with synthetic audio."""

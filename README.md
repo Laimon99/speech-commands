@@ -1,114 +1,147 @@
-# Speech Commands: robust keyword spotting from scratch
+# Speech Commands
 
-[![quality](https://github.com/Laimon99/fdl-project/actions/workflows/ci.yml/badge.svg)](https://github.com/Laimon99/fdl-project/actions/workflows/ci.yml)
+Recognizing short voice commands and understanding when recognition fails: an
+educational deep learning project with five controlled experiments and a local audio demo.
 
-Foundations of Deep Learning project for the 2025/2026 academic year. The project
-studies a reproducible 12-class keyword-spotting task on **Google Speech Commands
-v0.01**: ten commands (`yes`, `no`, `up`, `down`, `left`, `right`, `on`, `off`,
-`stop`, `go`), plus `unknown` and `silence`.
+**[Read the findings](docs/final_report.md)** · [Try the local demo](#run-locally)
 
-The repository is intentionally more than a single training notebook. It contains a
-versioned data protocol, exploratory analysis, multiple neural architectures,
-controlled ablations, robustness and calibration evaluation, qualitative error
-analysis, saved models, an inference CLI, and all presentation material.
+<img src="artifacts/demo/speech_commands_interface_stop.png" alt="Speech Commands Lab correctly recognizes a one-second STOP recording with 99.5% model confidence and displays the alternative predictions." width="760">
 
-## Reproduce the project
+*A real, selected demonstration of a correct prediction. The confidence shown is
+for this recording; overall performance is measured on the separate test set below.*
 
-Install [uv](https://docs.astral.sh/uv/), then run from the repository root:
+## Project in 30 seconds
+
+- **Question:** How reliably can a small neural network recognize a spoken command,
+  including when background noise makes listening harder?
+- **Input:** A short recording of one English word, such as “yes”, “stop” or “go”.
+- **Output:** One of ten commands, an unknown-word category, or silence.
+- **Value:** A reproducible comparison that makes both successful predictions and
+  model limitations visible, with a demo for exploring individual recordings.
+
+## What this project demonstrates
+
+- **Controlled experimentation:** five configurations compare different ways to
+  represent audio, model it and introduce variation during training.
+- **Reliable evaluation:** separate speakers across data splits, model selection
+  using validation data, and a final test set reserved for evaluation.
+- **Error analysis:** noise stress tests and playable examples explain where the
+  model struggles, including confident mistakes.
+- **Usable results:** saved model weights, an audio-file command line and a local
+  interface with microphone recording, playback and prediction export.
+
+## Main findings
+
+The selected model correctly classifies **93.12% of 3,081 test recordings** from
+Google Speech Commands v0.01 under the project's 12-class protocol.
+
+| Finding | Recorded result |
+| --- | --- |
+| Accuracy on the original test audio | **93.12%** |
+| Accuracy with added background noise at 0 dB signal-to-noise ratio | **82.02%** |
+| Saved model size | **3.42 MiB** |
+
+At 0 dB, speech and added noise have equal signal power. The drop shows why a
+good result on the original recordings does not guarantee the same performance
+in noisy environments. The model also struggles more with words outside its
+command vocabulary.
+
+See the [recorded test metrics](artifacts/runs/e05_logmel_crnn_aug/evaluation_testing/metrics.json)
+and [noise evaluation](artifacts/runs/e05_logmel_crnn_aug/evaluation_testing/robustness.csv).
+The [final report](docs/final_report.md) covers trade-offs between recognition
+quality, model size and robustness, including comparisons that did not improve
+all three.
+
+## Verification and limitations
+
+This is an **educational research project** for isolated English words. Continuous
+speech, all accents, microphones and rooms are outside the validated scope.
+High model confidence can accompany a wrong answer.
+
+The official validation and test lists keep speakers separate from training.
+Background-noise recordings are divided into non-overlapping temporal regions,
+and preprocessing statistics are learned from training data only. Model selection
+uses validation results; the selected model is then evaluated on the frozen test
+split. Its class-balanced F1 score (macro-F1) is **0.9315**, with a 95% bootstrap
+confidence interval of **[0.9228, 0.9402]**.
+
+- [Model card](docs/model_card.md): intended use, failure modes and measurement scope.
+- [Data card](docs/data_card.md): dataset source and class construction.
+- [Worked examples](docs/demo_guide.md): correct predictions and a confident failure.
+- [CI workflow](.github/workflows/ci.yml): linting and unit/synthetic-data tests;
+  full training and dataset reproduction run separately.
+
+## How it works
+
+Audio is converted to one second of mono sound, represented as numerical audio
+features and passed to a neural network. The network returns scores for ten
+commands (`yes`, `no`, `up`, `down`, `left`, `right`, `on`, `off`, `stop`, `go`),
+plus unknown words and silence.
+
+The experiments progress from a simple dense network to convolutional networks
+that detect sound patterns and a recurrent model that also captures their timing.
+The selected configuration is **E05**, a convolutional recurrent network trained
+with audio variation. Exact architectures, feature settings and comparisons live
+in the [experiment protocol](docs/experiment_protocol.md) and [configurations](configs).
+
+## Run locally
+
+Use Python **3.12 or 3.13** and [uv](https://docs.astral.sh/uv/). From the repository root:
 
 ```bash
 uv sync --extra dev
-uv run fdl-speech doctor
-uv run fdl-speech download
-uv run fdl-speech prepare
-uv run fdl-speech eda
-uv run fdl-speech train-all
-uv run fdl-speech leaderboard
-uv run fdl-speech repeat-best
-uv run fdl-speech robustness-ablation
-uv run fdl-speech finalize
-uv run fdl-speech report
-uv run fdl-speech audit
-uv run fdl-speech package
+uv run fdl-speech app
 ```
 
-Every command is restartable. Raw data and transient caches are ignored by Git;
-manifests, metrics, figures, final models, and presentation files are versioned.
+Open `http://localhost:8501`, record a command or upload an audio file, then select
+**Analizza audio**. The interface shows the prediction, alternatives and class
+probabilities, and lets you export the result as JSON. It analyzes the first
+second; shorter clips are padded. Audio processing and predictions stay local.
+The saved model is included, so trying the demo requires no training or full
+dataset download. See the [interface guide](docs/interface_guide.md).
 
-For a fast integrity check without full training:
+For the example pictured above:
 
 ```bash
-uv run pytest
+uv run fdl-speech infer artifacts/demo/stop_scv1-027920.wav
+```
+
+<details>
+<summary>Development checks and full reproduction</summary>
+
+```bash
+uv run fdl-speech doctor
+uv run ruff check .
+uv run pytest -m "not data"
 uv run fdl-speech smoke-test
 ```
 
-## Experiment matrix
+The [reproducibility guide](docs/reproducibility.md) provides the complete sequence
+for dataset preparation, training, repeated-seed checks, final evaluation and
+packaging. Dependencies are locked in `uv.lock`; experiment definitions are in
+`configs/`. Full reproduction is separate from the local demo.
 
-| ID | Input representation | Neural architecture | Augmentation | Purpose |
-|---|---|---|---|---|
-| E01 | 13 MFCCs | MLP | none | low-capacity neural baseline |
-| E02 | 40-bin log-Mel | compact 2D CNN | none | convolutional baseline |
-| E03 | 40-bin log-Mel | depthwise-separable CNN | none | efficient KWS model |
-| E04 | 40-bin log-Mel | depthwise-separable CNN | waveform + SpecAugment | strict E03 augmentation ablation |
-| E05 | 40-bin log-Mel | convolutional BiGRU | waveform + SpecAugment | temporal model comparison |
+</details>
 
-## Main result
+## Documentation and repository map
 
-The validation-selected E05 CRNN reaches **93.12% accuracy** and **0.9315 macro-F1**
-on the frozen 3,081-example test split. Its stratified-bootstrap macro-F1 95% confidence
-interval is **[0.9228, 0.9402]** over 10,000 resamples. The model has 292,271 parameters,
-occupies 3.42 MiB, and records 3.33 ms median compiled feature-extraction-plus-inference
-latency on the documented CPU environment. At 0 dB background noise, macro-F1 falls to
-0.8199; `unknown` is the weakest clean class at 0.8404 F1. These negative results are part
-of the conclusion, not omitted from the headline.
+| Location | Contents |
+| --- | --- |
+| [Final report](docs/final_report.md) | Findings, comparisons and evaluation evidence |
+| [Presentation PDF](presentation/FDL_Speech_Commands.pdf) | Slide-based walkthrough; [editable PowerPoint](presentation/FDL_Speech_Commands.pptx) also available |
+| [src/fdl_speech_commands](src/fdl_speech_commands) | Data, training, evaluation, inference and interface code |
+| [tests](tests) | Unit, synthetic-data and data-integrity tests |
+| [artifacts](artifacts) | Saved models, figures, metrics and demo predictions |
+| [docs](docs) | Methodology, usage, reproducibility and submission documentation |
 
-See the [final report](docs/final_report.md), [model card](docs/model_card.md), and
-[frozen evaluation artifacts](artifacts/runs/e05_logmel_crnn_aug/evaluation_testing) for
-the full quantitative and qualitative evidence.
+## Status, attribution and license
 
-The best architecture is repeated with three seeds. The test split remains untouched
-until model selection is complete; selection uses validation macro-F1 and accuracy.
-`finalize` promotes the selected model and performs its gated clean, robustness,
-calibration, efficiency, and qualitative test evaluation.
+Developed as a group project for **Foundations of Deep Learning, academic year
+2025/2026**. The repository includes the academic experiments and presentation
+alongside a local interface for exploring the trained model.
 
-The green CI badge covers linting plus unit and synthetic-data tests. The raw archive is not
-stored in Git, so complete data preparation, training, and evaluation are a separate local
-reproduction documented in `docs/reproducibility.md`.
-
-## Repository map
-
-- `src/fdl_speech_commands/`: reusable data, model, training, evaluation, and inference code.
-- `configs/`: immutable experiment definitions.
-- `tests/`: unit and data-integrity tests.
-- `artifacts/`: committed figures, tables, metrics, model files, and predictions.
-- `docs/`: data card, experiment protocol, model card, final report, reproducibility guide,
-  demo guide, and submission checklist.
-- `presentation/`: editable PowerPoint, required PDF export, timed talk script, and defence Q&A.
-
-## Scientific protocol
-
-- The official `validation_list.txt` and `testing_list.txt` define speaker-disjoint splits.
-- `unknown` is sampled deterministically from non-target words at the standard 10% rate.
-- `silence` is synthesized from background-noise recordings using non-overlapping temporal
-  regions across train, validation, and test.
-- Training augmentation, validation corruptions, and test corruptions use only their own
-  temporally reserved 80%/10%/10% background-noise regions.
-- Preprocessing statistics are learned from training data only and embedded in saved models.
-- Test metrics include bootstrap confidence intervals, per-class performance, calibration,
-  latency, model size, corrupted-audio robustness, and a traceable error gallery.
-
-## Dataset and attribution
-
-Speech Commands v0.01 contains 64,721 one-second-or-shorter spoken-word clips across
-30 words, plus six longer background-noise recordings. It was created by Google and
-released under CC BY 4.0. The dataset is downloaded from its original TensorFlow URL;
-it is never redistributed in this repo. See `CITATION.cff`, `docs/data_card.md`, and
-the dataset `LICENSE` after download.
-
-## Submission
-
-The final eLearning package must contain the Python code, trained weights, and the
-presentation **as a PDF file**. The presentation and oral discussion are in English.
-The internal deadline is kept earlier than the official deadline of 8 September 2026,
-23:59 Europe/Rome, to leave time for the group review. The exact requirement-to-file
-mapping and the manual upload procedure are in `docs/submission_checklist.md`.
+Code is released under the [MIT License](LICENSE). Google Speech Commands v0.01
+is released under **CC BY 4.0**; the full dataset is downloaded separately.
+Selected demo and error-analysis clips are included with source attribution in
+the [demo guide](docs/demo_guide.md). See [CITATION.cff](CITATION.cff) for project
+and dataset citation details.
