@@ -1,0 +1,8 @@
+name = "speech-commands"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "../work/browser/publish"
+not_found_handling = "none"

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Speech Commands Lab · On-device speech recognition</title>
+    <meta
+      name="description"
+      content="Try a neural network that recognizes ten spoken English commands. Compare clean audio with noisy speech, entirely in your browser."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <a class="skip" href="#lab">Skip to demo</a>
+    <header>
+      <div class="wrap nav">
+        <div class="brand">
+          <svg aria-hidden="true" viewBox="0 0 40 40">
+            <rect width="40" height="40" rx="12" fill="#5847de" />
+            <path
+              d="M8 18v4m5-9v14m6-20v26m6-21v16m6-12v8"
+              stroke="white"
+              fill="none"
+              stroke-width="2.8"
+              stroke-linecap="round"
+            /></svg
+          >Speech Commands <span>Lab</span>
+        </div>
+        <nav aria-label="Project">
+          <button id="aboutOpen">How it works</button><button id="infoOpen">About</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <h1>Can AI understand<br /><em>your voice?</em></h1>
+          <p>Try a one-second voice command. Add noise and see what changes.</p>
+        </div>
+        <svg id="ribbon" aria-hidden="true" viewBox="0 0 530 180" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="tint">
+              <stop stop-color="#846aff" stop-opacity="0" />
+              <stop offset=".27" stop-color="#7451f6" />
+              <stop offset=".53" stop-color="#5540dd" />
+              <stop offset=".78" stop-color="#0ac9b2" />
+              <stop offset="1" stop-color="#2cdbc0" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <noscript>Enable JavaScript to run the model locally.</noscript>
+      <section class="lab" id="lab" aria-label="Interactive audio demo">
+        <div class="top">
+          <div role="group" aria-label="Audio source" class="tabs">
+            <button data-mode="examples" aria-pressed="true">
+              <i data-icon="sound"></i>Try examples
+            </button>
+            <button data-mode="record" aria-pressed="false">
+              <i data-icon="mic"></i>Record<span> voice</span>
+            </button>
+            <button data-mode="upload" aria-pressed="false">
+              <i data-icon="upload"></i>Upload<span> audio</span>
+            </button>
+          </div>
+          <div class="status" id="status" role="status">Loading model…</div>
+        </div>
+        <div class="notice" id="failure" hidden role="alert">
+          Could not load the local model. <button id="reload">Reload demo</button>
+        </div>
+        <div class="panels">
+          <div class="source">
+            <div id="examples">
+              <h2 class="cap">Choose a recording</h2>
+              <div class="choices" role="group" aria-label="Spoken word">
+                <button data-key="stop" aria-pressed="true">Stop</button>
+                <button data-key="up" aria-pressed="false">Up</button>
+                <button data-key="down" aria-pressed="false">Down</button>
+              </div>
+            </div>
+            <div id="record" hidden>
+              <h2 class="cap">Say one command in English</h2>
+              <ul id="commands" aria-label="Supported commands">
+                <li>Yes</li><li>No</li><li>Up</li><li>Down</li><li>Left</li>
+                <li>Right</li><li>On</li><li>Off</li><li>Stop</li><li>Go</li>
+              </ul>
+              <button id="mic" class="primary" aria-describedby="commands" disabled>
+                <i data-icon="mic"></i><span>Start recording</span>
+              </button>
+              <span id="clock" aria-hidden="true"></span>
+            </div>
+            <div id="upload" hidden>
+              <h2 class="cap">Upload a recording</h2>
+              <div id="drop">
+                <button id="pick" disabled><i data-icon="upload"></i>Choose a WAV file</button>
+                <span>or drop it here</span>
+              </div>
+              <input id="file" type="file" accept=".wav,audio/wav" hidden />
+              <p class="hint">16-bit PCM WAV up to 20 MiB · 8, 16, 44.1 or 48 kHz</p>
+            </div>
+            <div id="error" hidden role="alert" class="notice"></div>
+            <div id="clip" hidden>
+              <span id="filename"></span> <button id="clear">Clear</button>
+            </div>
+            <div id="player" hidden>
+              <div class="wavebox">
+                <svg
+                  id="wave"
+                  viewBox="0 0 440 92"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                ></svg>
+                <div class="ticks" aria-hidden="true">
+                  <span>0.0</span><span>0.25</span><span>0.50</span><span>0.75</span
+                  ><span>1.0 s</span>
+                </div>
+              </div>
+              <div class="playrow">
+                <button id="play" class="primary" disabled>
+                  <i data-icon="play"></i><span>Play recording</span></button
+                ><button id="original" hidden>
+                  <i data-icon="play"></i><span>Play original</span></button
+                ><span id="duration">1.0 s</span>
+              </div>
+            </div>
+            <div id="window" hidden>
+              <label for="start">Selected second</label><output id="bounds" for="start"></output>
+              <input id="start" type="range" min="0" step="1" value="0" max="0" />
+            </div>
+            <p class="hint" id="guidance" role="status"></p>
+          </div>
+          <div class="result" aria-label="Results" role="region">
+            <div class="flex">
+              <h2 class="cap">Model prediction</h2>
+              <span id="verdict"></span>
+            </div>
+            <div id="empty" role="status">Preparing the model…</div>
+            <div id="out" hidden>
+              <div class="answer"><span id="prediction"></span><span id="confidence"></span></div>
+              <div id="bars"></div>
+              <p id="note"></p>
+            </div>
+            <div class="sr" id="announce" role="status"></div>
+          </div>
+        </div>
+        <div class="experiment">
+          <div class="noisehead">
+            <i data-icon="sliders"></i>
+            <div>
+              <h2>Background noise</h2>
+              <p id="noisetip">Compare the same clip at four noise levels.</p>
+            </div>
+          </div>
+          <div class="levels" role="group" aria-label="Background noise">
+            <button data-snr="clean" aria-pressed="true">Clean</button>
+            <button data-snr="20" aria-pressed="false">Low <span>20 dB</span></button>
+            <button data-snr="10" aria-pressed="false">Medium <span>10 dB</span></button>
+            <button data-snr="0" aria-pressed="false">High <span>0 dB</span></button>
+          </div>
+        </div>
+        <div class="privacy">
+          <i data-icon="shield"></i>Your audio stays on this device. Nothing is uploaded or saved
+          automatically.
+        </div>
+      </section>
+      <details id="details">
+        <summary><i data-icon="chart"></i>Explore model details<i data-icon="down"></i></summary>
+        <div class="inside">
+          <p id="waiting">Analyze a clip to inspect the model output.</p>
+          <div id="data" hidden>
+            <div class="inspect">
+              <div>
+                <h3>Log-mel spectrogram</h3>
+                <div class="plot">
+                  <span>7.6 kHz</span
+                  ><canvas
+                    id="spec"
+                    width="490"
+                    height="200"
+                    role="img"
+                    aria-label="Log-mel features for the analyzed second. Brighter colors mean more energy."
+                  ></canvas
+                  ><span>20 Hz</span>
+                </div>
+                <div class="axis"><span>0 s</span><span>1 s</span></div>
+                <p class="hint">
+                  98 frames × 40 mel bands. Brighter colors indicate higher energy.
+                </p>
+                <p id="time"></p>
+                <button id="save"><i data-icon="download"></i>Download result JSON</button>
+              </div>
+              <div>
+                <h3>All 12 classes</h3>
+                <div id="all"></div>
+              </div>
+            </div>
+          </div>
+          <div class="model">
+            <h3>How the model works</h3>
+            <p>
+              One second of mono audio at 16 kHz becomes a log-mel spectrogram. Two convolutional
+              blocks pick up local patterns. A bidirectional GRU reads them in both time directions
+              before the classifier scores 12 labels.
+            </p>
+            <p>
+              <strong>292,271 parameters</strong> · <span id="size">1.16 MiB</span> ONNX model · CPU
+              via WebAssembly
+            </p>
+            <p>
+              The input window and feature extraction are included in the demo workflow. Timing
+              covers feature extraction and inference only. Different devices will vary.
+            </p>
+          </div>
+        </div>
+      </details>
+      <section class="bench" aria-label="Model benchmark">
+        <div>
+          <h2>Test accuracy</h2>
+          <p>3,081 examples · Speech Commands v0.01</p>
+        </div>
+        <div class="benchmarks" id="stats"></div>
+      </section>
+      <footer>
+        <button id="infoFoot">About this project</button
+        ><span>Speech Commands Lab · Simone Ragusini</span
+        ><a href="./credits.html">Audio credits &amp; licenses</a>
+      </footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <button aria-label="Close dialog" id="close"><i data-icon="close"></i></button>
+      <h2 id="dialogTitle"></h2>
+      <div id="help"></div>
+    </dialog>
+    <template id="how">
+      <p>
+        Choose a recording, speak a word or open a WAV file. The model analyzes one second at a
+        time. For longer audio you can move the selection.
+      </p>
+      <h3>Try one of ten commands</h3>
+      <p>
+        Yes, no, up, down, left, right, on, off, stop or go. The model can also predict silence or
+        an unknown word.
+      </p>
+      <h3>Try adding noise</h3>
+      <p>
+        Lower signal-to-noise ratios mean stronger noise. At 0 dB the target noise and signal powers
+        are equal. A minimum reference level keeps noise audible on quiet clips.
+      </p>
+      <h3>Confidence and accuracy</h3>
+      <p>
+        Confidence is the model’s score for a single recording. Test accuracy is the proportion of
+        correct decisions across 3,081 examples. A high score can still be wrong. Try “Down” with
+        clean audio.
+      </p></template
+    >
+    <template id="about">
+      <p>
+        Speech Commands Lab is a small speech recognition experiment by Simone Ragusini. Five neural
+        network configurations were compared on the Google Speech Commands dataset. The model with
+        the best validation macro-F1 was then evaluated on speakers held out from training.
+      </p>
+      <p>
+        The model identifies isolated English commands. It cannot transcribe conversations. Accents,
+        microphones and room noise may change its predictions.
+      </p>
+      <p>
+        Audio is processed locally and kept in memory while in use. Downloaded JSON contains scores
+        and settings only.
+      </p>
+      <div id="resources"></div
+    ></template>
+    <script type="module" src="./boot.mjs"></script>
+  </body>
+</html>

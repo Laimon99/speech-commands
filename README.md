@@ -1,9 +1,9 @@
 # Speech Commands
 
 This project explores how a neural network recognizes short English voice commands
-and where it makes mistakes. Try the local demo or compare five controlled experiments.
+and where it makes mistakes. Try a recording in your browser or compare five controlled experiments.
 
-**[Read the findings](docs/final_report.md)** · [Try the local demo](#run-locally)
+**[Try the live demo](https://speech-commands.trail-seahorse.workers.dev/)** · [Read the findings](docs/final_report.md)
 
 <img src="artifacts/demo/speech_commands_interface_stop.png" alt="Speech Commands Lab correctly recognizes a one-second STOP recording with 99.5% model confidence and displays the alternative predictions." width="760">
 
@@ -27,8 +27,8 @@ for this recording; overall performance is measured on the separate test set bel
   using validation data, and a final test set reserved for evaluation.
 - **Error analysis:** noise stress tests and playable examples explain where the
   model struggles, including confident mistakes.
-- **Usable results:** saved model weights, an audio-file command line and a local
-  interface with microphone recording, playback and prediction export.
+- **Interactive demo:** try a sample, record a command or open a WAV file.
+  Compare predictions at four noise levels. Audio stays on your device.
 
 ## Main findings
 
@@ -121,6 +121,7 @@ results and explains the numerical tolerances and limits of each check.
 
 | Location | Contents |
 | --- | --- |
+| [Browser demo](browser/README.md) | On-device inference, local build, tests and deployment |
 | [Final report](docs/final_report.md) | Findings, comparisons and evaluation evidence |
 | [src/fdl_speech_commands](src/fdl_speech_commands) | Data, training, evaluation, inference and interface code |
 | [tests](tests) | Unit, synthetic-data and data-integrity tests |
@@ -133,9 +134,10 @@ results and explains the numerical tolerances and limits of each check.
 in Data Science at the University of Milano-Bicocca. The experiments use
 TensorFlow and Keras.
 
-The [MIT License](LICENSE) covers the source code. The trained model is included
-for local inference. See the [model card](docs/model_card.md) for its intended
-use and limitations. No separate license is specified for the model weights.
+The [MIT License](LICENSE) covers the source code. The repository includes the
+Keras model. The live demo downloads its ONNX conversion for local inference.
+See the [model card](docs/model_card.md) for its intended use and limitations.
+No separate license is specified for the model weights.
 
 [Google Speech Commands v0.01](https://research.google/blog/launching-the-speech-commands-dataset/)
 is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

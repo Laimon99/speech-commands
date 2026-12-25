@@ -1,0 +1,4 @@
+# Keep the public assets byte-identical across checkouts.
+static/* text eol=lf
+_headers text eol=lf
+*.mjs text eol=lf

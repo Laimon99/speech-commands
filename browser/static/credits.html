@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Credits &amp; licenses · Speech Commands Lab</title>
+  <link rel="stylesheet" href="lab.css" />
+  <main class="credits">
+    <a href="./">← Back to the lab</a>
+    <h1>Credits &amp; licenses</h1>
+    <h2>Model and code</h2>
+    <p>
+      Simone Ragusini trained this convolutional recurrent network on Google Speech Commands
+      v0.01 and converted it from Keras to ONNX. Your browser downloads the model weights
+      for local inference. No separate license is granted here for reuse of the weights.
+      The <a href="./code-license.txt">MIT license</a> covers the project source code.
+    </p>
+    <h2>Audio and training data</h2>
+    <p>
+      Pete Warden, <cite>Speech Commands: A public dataset for single-word speech recognition</cite>
+      (2017), v0.01. Google, the TensorFlow team and recording contributors.
+      <a href="https://storage.googleapis.com/download.tensorflow.org/data/speech_commands_v0.01.tar.gz">Source archive (1.49 GB)</a>
+      · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+    </p>
+    <p>These three selected examples preserve the original audio samples.</p>
+    <ul>
+      <li>Stop · stop/022cd682_nohash_0.wav</li>
+      <li>Up · up/3f2b358d_nohash_0.wav</li>
+      <li>Down · down/97f4c236_nohash_1.wav</li>
+    </ul>
+    <p>
+      Background noise comes from the same dataset. Excerpts of white_noise.wav start at samples
+      944000 (Stop and personal audio), 912000 (Up) and 928000 (Down). Each is one second at 16 kHz,
+      scaled and mixed locally. The fallback previews use 16-bit PCM mixes at 20, 10 and 0 dB.
+    </p>
+    <h2>Runtime and typeface</h2>
+    <p>ONNX Runtime Web 1.31.1 · Microsoft Corporation · <a href="./ort-license.txt">MIT license</a>
+      · <a href="./ort-notices.txt">Third-party notices</a></p>
+    <p>Inter · The Inter Project Authors · <a href="./inter-license.txt">SIL Open Font License</a></p>
+  </main>
+</html>
