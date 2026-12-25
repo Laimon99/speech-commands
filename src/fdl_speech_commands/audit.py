@@ -36,6 +36,7 @@ FINAL_REQUIRED_FILES = (
     "uv.lock",
     "configs/reference_checksums.json",
     "docs/verification.md",
+    "docs/verification_checks.csv",
     "configs/e01_mfcc_mlp.yaml",
     "configs/e02_logmel_cnn.yaml",
     "configs/e03_logmel_dscnn.yaml",

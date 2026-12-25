@@ -2,6 +2,65 @@
 
 [Commands and setup](reproducibility.md) · [Model card](model_card.md)
 
+**The frozen model reproduced all 3,081 predicted labels**, including the
+212 original errors. It classified 2,869 examples correctly (93.12%). On the
+same examples with 0 dB background noise, accuracy fell to 82.02%.
+
+## Test set replay
+
+Each row covers the same 3,081 examples. The replay used the saved weights
+and the preprocessing code in revision `8177572` on 25 December 2026.
+
+| Audio | Expected accuracy | Observed accuracy | Expected macro-F1 | Observed macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 93.1191% | 93.1191% | 0.931457 | 0.931457 |
+| Noise, 20 dB | 92.4700% | 92.4700% | 0.924604 | 0.924604 |
+| Noise, 10 dB | 91.1068% | 91.1068% | 0.910593 | 0.910593 |
+| Noise, 0 dB | 82.0188% | 82.0188% | 0.819854 | 0.819854 |
+| Shift +100 ms | 92.7296% | 92.7296% | 0.927633 | 0.927633 |
+| Shift −100 ms | 93.0867% | 93.0867% | 0.930956 | 0.930956 |
+
+The [complete comparison](verification_checks.csv) includes all 34 checks
+at the precision used for verification. Both replay commands passed.
+
+| Original audio | Expected | Observed |
+| --- | ---: | ---: |
+| Balanced accuracy | 93.1084% | 93.1084% |
+| Macro-F1, 95% bootstrap interval | [0.922840, 0.940178] | [0.922840, 0.940178] |
+| Calibration error, 15 bins | 0.030329553 | 0.030329548 |
+| Changed confusion matrix cells | 0 | 0 |
+| Largest difference in per-class precision, recall, F1 or support | ≤ 10⁻¹⁰ | 0 |
+| Largest absolute difference across 36,972 probabilities | ≤ 0.0001 | 0.00000238 |
+
+## Data and runtime
+
+The archive contained 64,727 WAV files. The regenerated inventory, dataset
+source record, manifest and manifest metadata matched the repository byte for
+byte. The manifest contains 22,246 training, 3,093 validation and 3,081 test
+examples. Speakers and background regions were disjoint across splits. The
+test examples use 2,824 speech recordings and 257 slices from six noise files.
+All 2,830 source WAVs matched their original archive members.
+
+The local run used Windows 11 on CPU, Python 3.13.18, TensorFlow 2.22.1,
+Keras 3.15.1, NumPy 2.5.5 and pandas 3.1.2. The 47 tests, including the
+Streamlit upload, passed. The audit and synthetic smoke test also passed.
+The CLI example returned “stop” with 99.53% confidence.
+
+| Command after environment setup | Elapsed on this computer |
+| --- | ---: |
+| `pytest` | 19 s |
+| `fdl-speech download` with the verified 1.49 GB archive already cached | 115 s |
+| `fdl-speech prepare` with no existing inventory | 24 s |
+| `fdl-speech verify-model` | 37 s |
+| `fdl-speech verify-model --robustness` including clean audio | 61 s |
+
+Times include CLI startup and exclude network transfer. The archive and
+TensorFlow wheel were fetched in chunks after interrupted downloads and
+verified against the source record and lockfile. The CLI handled extraction.
+The first TensorFlow startup took about three minutes on this computer.
+TensorFlow reported oneDNN optimizations, which can affect floating-point
+rounding. The two replay modes produced identical clean prediction files.
+
 ## What counts as a match
 
 The reference is the [model selected on validation data](../artifacts/models/selection.json).

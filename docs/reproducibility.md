@@ -39,7 +39,7 @@ uv run --locked fdl-speech infer artifacts/demo/stop_scv1-027920.wav
 ## 2. Replay all test audio with the saved model
 
 After setup, download [Speech Commands v0.01](data_card.md) from TensorFlow.
-Allow space for the 1.49 GB archive, about 2.2 GB of extracted audio, the
+Allow space for the 1.49 GB archive, about 2.1 GB of extracted audio, the
 environment and local reports. Keep both the archive and extracted directory.
 
 ```bash
