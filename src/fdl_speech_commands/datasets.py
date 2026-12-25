@@ -211,6 +211,10 @@ def build_dataset(
             return features, record["label"], metadata
         return features, record["label"]
 
+    if not training:
+        # Inference branches depend only on static configuration. TensorFlow traces
+        # the ops directly, so no AutoGraph rewrite of the Python AST is needed.
+        transform = tf.autograph.experimental.do_not_convert(transform)
     dataset = dataset.map(transform, num_parallel_calls=tf.data.AUTOTUNE, deterministic=True)
     if augmentation_config is None and corruption_snr_db is None and time_shift_samples == 0:
         # Cache deterministic features, not augmented examples. Validation is consumed several
