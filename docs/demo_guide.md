@@ -1,9 +1,10 @@
-# Offline inference demo
+# Three voice commands in the browser and offline
 
-The demo is fully offline and uses the committed final model. Open the terminal in the repository root.
+To hear all three clips, open the [browser demo](https://speech-commands.trail-seahorse.workers.dev/),
+select **Try examples** and press **Play recording**. For the original audio, keep **Clean** selected.
 
-For an audience-driven demo with live microphone recording or file upload, launch the local
-interface with `uv run --locked fdl-speech app`. See `docs/interface_guide.md` for the complete procedure.
+To run the same examples offline with the saved Keras model, open a terminal in the repository root.
+For the local microphone and file upload interface, run `uv run --locked fdl-speech app`.
 
 ## Setup check
 
@@ -35,7 +36,7 @@ uv run --locked fdl-speech infer artifacts/runs/e05_logmel_crnn_aug/evaluation_t
 
 Ground truth and expected top prediction: `up`, confidence approximately `0.344`. The competing `left` probability is approximately `0.162`. This spoken-command example illustrates that a correct decision can remain ambiguous.
 
-Saved output: `artifacts/demo/correct_up_prediction.json`.
+[Saved Up prediction](../artifacts/demo/correct_up_prediction.json)
 
 ## Demo B - confident failure
 
@@ -45,7 +46,7 @@ uv run --locked fdl-speech infer artifacts/runs/e05_logmel_crnn_aug/evaluation_t
 
 Ground truth: `down`. Expected prediction: `no`, confidence approximately `0.9988`. This qualitative example demonstrates why aggregate calibration is not sufficient.
 
-Saved output: `artifacts/demo/failure_down_as_no_prediction.json`.
+[Saved Down prediction](../artifacts/demo/failure_down_as_no_prediction.json)
 
 ## Compare the examples
 
@@ -58,7 +59,7 @@ the model locally, inspect the saved JSON outputs alongside the WAV files.
 The demo WAV and qualitative error-analysis clips are excerpts from **Google
 Speech Commands v0.01**, created by Google and contributors, distributed under
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
-Source: [official archive](https://download.tensorflow.org/data/speech_commands_v0.01.tar.gz);
+Source: [official archive](https://storage.googleapis.com/download.tensorflow.org/data/speech_commands_v0.01.tar.gz);
 dataset reference: Pete Warden,
 [Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition](https://arxiv.org/abs/1804.03209).
 

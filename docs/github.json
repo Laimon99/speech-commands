@@ -1,0 +1,19 @@
+{
+  "description": "Deep learning for voice command recognition. Try ten English commands in your browser and see how background noise changes the predictions.",
+  "homepage": "https://speech-commands.trail-seahorse.workers.dev/",
+  "topics": [
+    "deep-learning",
+    "keyword-spotting",
+    "speech-recognition",
+    "audio-classification",
+    "signal-processing",
+    "tensorflow",
+    "keras",
+    "onnx",
+    "onnxruntime",
+    "webassembly",
+    "edge-ai",
+    "python"
+  ],
+  "social_preview": "docs/images/social-preview.png"
+}
