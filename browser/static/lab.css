@@ -750,6 +750,12 @@ dialog h2 {
 dialog h3 {
   margin-top: 18px;
 }
+#resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  line-height: 2.5;
+}
 #close {
   float: right;
   margin: -6px -9px;

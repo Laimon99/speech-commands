@@ -64,6 +64,12 @@ try {
   assert.equal(await page.locator("#all .line").count(), 12);
   await page.tap("#aboutOpen");
   await page.tap("#close");
+  await page.tap("#infoFoot");
+  const links = page.locator("#resources a");
+  assert.equal(await links.count(), 3);
+  for (const link of await links.all()) await link.tap({ trial: true });
+  assert.ok(await page.locator("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth));
+  await page.tap("#close");
   assert.deepEqual(errors, []);
   console.log(result);
   await writeFile(live ? "work/browser/live-webkit.json" : "work/browser/webkit.json", JSON.stringify(result, null, 2));

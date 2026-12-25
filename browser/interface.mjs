@@ -143,6 +143,17 @@ try {
   );
   await click("summary");
   await click("#infoOpen");
+  const repository = "https://github.com/Laimon99/speech-commands";
+  assert.deepEqual(
+    await page.locator('#resources a[target="_blank"][rel~="noreferrer"]').evaluateAll(
+      (links) => links.map((link) => [link.textContent, link.href]),
+    ),
+    [
+      ["GitHub repository", repository],
+      ["Final report", `${repository}/blob/main/docs/final_report.md`],
+      ["Model card", `${repository}/blob/main/docs/model_card.md`],
+    ],
+  );
   await axe("about");
   await click("#close");
   await page.locator("#aboutOpen").focus();

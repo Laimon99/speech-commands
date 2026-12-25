@@ -27,8 +27,12 @@ export function icon(name, target = document.createElement("i")) {
   target.replaceChildren(svg);
   return target;
 }
-// Fill these only when the reviewed materials have public URLs.
-const publications = { "GitHub repository": null, "Final report": null, "Model card": null };
+const repository = "https://github.com/Laimon99/speech-commands";
+const publications = {
+  "GitHub repository": repository,
+  "Final report": `${repository}/blob/main/docs/final_report.md`,
+  "Model card": `${repository}/blob/main/docs/model_card.md`,
+};
 export function decorate() {
   document.querySelectorAll("i[data-icon]").forEach((node) => icon(node.dataset.icon, node));
   const svg = el("ribbon");
@@ -62,11 +66,13 @@ export function decorate() {
       el("help").replaceChildren(el(source).content.cloneNode(true));
       if (source === "about") {
         for (const [text, href] of Object.entries(publications)) {
-          if (!href) continue;
           const link = document.createElement("a");
           link.href = href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.setAttribute("aria-label", `${text} (opens in a new tab)`);
           link.textContent = text;
-          el("resources").append(link, document.createElement("br"));
+          el("resources").append(link);
         }
       }
       el("dialog").showModal();
