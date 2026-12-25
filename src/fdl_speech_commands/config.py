@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import yaml
@@ -100,6 +100,11 @@ class ExperimentConfig:
     def validate(self) -> None:
         if not self.experiment_id:
             raise ValueError("experiment.id cannot be empty")
+        if (
+            self.experiment_id in {".", ".."}
+            or PureWindowsPath(self.experiment_id).name != self.experiment_id
+        ):
+            raise ValueError("experiment.id must be a single directory name")
         self.features.validate()
         self.model.validate()
         self.training.validate()

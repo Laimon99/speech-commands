@@ -20,10 +20,10 @@ from .constants import (
     INVENTORY_PATH,
     LABELS,
     MANIFEST_PATH,
-    PROJECT_ROOT,
     RAW_DATA_DIR,
     SAMPLE_RATE,
     TARGET_WORDS,
+    WORK_ROOT,
 )
 from .data import build_raw_inventory, validate_manifest
 from .utils import ProjectError, ensure_directory, write_json
@@ -181,8 +181,8 @@ def run_eda(
     manifest = pd.read_csv(manifest_path, keep_default_na=False)
     validate_manifest(manifest, raw_dir)
 
-    figure_dir = ensure_directory(PROJECT_ROOT / "artifacts" / "figures" / "eda")
-    table_dir = ensure_directory(PROJECT_ROOT / "artifacts" / "tables")
+    figure_dir = ensure_directory(WORK_ROOT / "artifacts" / "figures" / "eda")
+    table_dir = ensure_directory(WORK_ROOT / "artifacts" / "tables")
     _plot_raw_word_counts(inventory, figure_dir / "raw_word_distribution.png")
     _plot_manifest_distribution(manifest, figure_dir / "modeling_distribution.png")
     energy_sample = _plot_duration_and_energy(

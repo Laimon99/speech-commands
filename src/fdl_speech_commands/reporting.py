@@ -5,7 +5,7 @@ from typing import Any
 
 import pandas as pd
 
-from .constants import LABELS, PROJECT_ROOT
+from .constants import LABELS, WORK_ROOT
 from .utils import ProjectError, read_json
 
 
@@ -33,9 +33,9 @@ def _require(path: Path) -> Path:
     return path
 
 
-def generate_final_report(output: str | Path = PROJECT_ROOT / "docs" / "final_report.md") -> Path:
-    table_dir = PROJECT_ROOT / "artifacts" / "tables"
-    model_dir = PROJECT_ROOT / "artifacts" / "models"
+def generate_final_report(output: str | Path = WORK_ROOT / "docs" / "final_report.md") -> Path:
+    table_dir = WORK_ROOT / "artifacts" / "tables"
+    model_dir = WORK_ROOT / "artifacts" / "models"
     eda: dict[str, Any] = read_json(_require(table_dir / "eda_summary.json"))
     leaderboard = pd.read_csv(_require(table_dir / "experiment_leaderboard.csv"))
     seed_summary: dict[str, Any] = read_json(
@@ -43,7 +43,7 @@ def generate_final_report(output: str | Path = PROJECT_ROOT / "docs" / "final_re
     )
     selection: dict[str, Any] = read_json(_require(model_dir / "selection.json"))
     selected_id = selection["selected_experiment"]
-    evaluation_dir = PROJECT_ROOT / "artifacts" / "runs" / selected_id / "evaluation_testing"
+    evaluation_dir = WORK_ROOT / "artifacts" / "runs" / selected_id / "evaluation_testing"
     metrics: dict[str, Any] = read_json(_require(evaluation_dir / "metrics.json"))
     robustness = pd.read_csv(_require(evaluation_dir / "robustness.csv"))
     robustness_ablation = pd.read_csv(
@@ -221,7 +221,7 @@ not a safety-critical or production ASR system.
 ## Reproducibility and references
 
 The repository locks dependencies, seeds, manifests, experiment configurations, saved models,
-predictions, and presentation figures. Full commands are in `docs/reproducibility.md`.
+predictions, and evaluation figures. Full commands are in `docs/reproducibility.md`.
 
 1. Pete Warden. *Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition*.
    [arXiv:1804.03209](https://arxiv.org/abs/1804.03209), 2018.
@@ -235,6 +235,7 @@ predictions, and presentation figures. Full commands are in `docs/reproducibilit
 6. Chuan Guo et al. *On Calibration of Modern Neural Networks*. ICML, 2017.
 """
     output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(content, encoding="utf-8")
     _write_final_model_card(metrics, selected_id, output.parent / "model_card.md")
     return output

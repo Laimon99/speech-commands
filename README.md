@@ -1,7 +1,7 @@
 # Speech Commands
 
-Recognizing short voice commands and understanding when recognition fails: an
-educational deep learning project with five controlled experiments and a local audio demo.
+This project explores how a neural network recognizes short English voice commands
+and where it makes mistakes. Try the local demo or compare five controlled experiments.
 
 **[Read the findings](docs/final_report.md)** · [Try the local demo](#run-locally)
 
@@ -89,8 +89,8 @@ in the [experiment protocol](docs/experiment_protocol.md) and [configurations](c
 Use Python **3.12 or 3.13** and [uv](https://docs.astral.sh/uv/). From the repository root:
 
 ```bash
-uv sync --extra dev
-uv run fdl-speech app
+uv sync --locked --extra dev
+uv run --locked fdl-speech app
 ```
 
 Open `http://localhost:8501`, record a command or upload an audio file, then select
@@ -103,22 +103,23 @@ dataset download. See the [interface guide](docs/interface_guide.md).
 For the example pictured above:
 
 ```bash
-uv run fdl-speech infer artifacts/demo/stop_scv1-027920.wav
+uv run --locked fdl-speech infer artifacts/demo/stop_scv1-027920.wav
 ```
 
 <details>
 <summary>Development checks and full reproduction</summary>
 
 ```bash
-uv run fdl-speech doctor
-uv run ruff check .
-uv run pytest -m "not data"
-uv run fdl-speech smoke-test
+uv run --locked fdl-speech doctor
+uv run --locked ruff check .
+uv run --locked pytest -m "not data"
+uv run --locked fdl-speech smoke-test
+uv run --locked fdl-speech audit
 ```
 
 The [reproducibility guide](docs/reproducibility.md) provides the complete sequence
 for dataset preparation, training, repeated-seed checks, final evaluation and
-packaging. Dependencies are locked in `uv.lock`; experiment definitions are in
+report generation. Dependencies are locked in `uv.lock`; experiment definitions are in
 `configs/`. Full reproduction is separate from the local demo.
 
 </details>
@@ -128,20 +129,23 @@ packaging. Dependencies are locked in `uv.lock`; experiment definitions are in
 | Location | Contents |
 | --- | --- |
 | [Final report](docs/final_report.md) | Findings, comparisons and evaluation evidence |
-| [Presentation PDF](presentation/FDL_Speech_Commands.pdf) | Slide-based walkthrough; [editable PowerPoint](presentation/FDL_Speech_Commands.pptx) also available |
 | [src/fdl_speech_commands](src/fdl_speech_commands) | Data, training, evaluation, inference and interface code |
 | [tests](tests) | Unit, synthetic-data and data-integrity tests |
-| [artifacts](artifacts) | Saved models, figures, metrics and demo predictions |
-| [docs](docs) | Methodology, usage, reproducibility and submission documentation |
+| [artifacts](artifacts) | Selected model, figures, experiment results and demo predictions |
+| [docs](docs) | Methodology, usage and reproducibility |
 
 ## Status, attribution and license
 
-Developed as a group project for **Foundations of Deep Learning, academic year
-2025/2026**. The repository includes the academic experiments and presentation
-alongside a local interface for exploring the trained model.
+**Simone Ragusini** developed this independent project while studying for an MSc
+in Data Science at the University of Milano-Bicocca. The experiments use
+TensorFlow and Keras.
 
-Code is released under the [MIT License](LICENSE). Google Speech Commands v0.01
-is released under **CC BY 4.0**; the full dataset is downloaded separately.
-Selected demo and error-analysis clips are included with source attribution in
-the [demo guide](docs/demo_guide.md). See [CITATION.cff](CITATION.cff) for project
-and dataset citation details.
+The [MIT License](LICENSE) covers the source code. The trained model is included
+for local inference. See the [model card](docs/model_card.md) for its intended
+use and limitations. No separate license is specified for the model weights.
+
+[Google Speech Commands v0.01](https://research.google/blog/launching-the-speech-commands-dataset/)
+is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The full dataset is downloaded separately. The [demo guide](docs/demo_guide.md)
+credits the included recordings and describes how they were processed.
+See [CITATION.cff](CITATION.cff) for project and dataset citation details.

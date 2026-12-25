@@ -15,7 +15,7 @@ from sklearn.metrics import accuracy_score, f1_score
 from tensorflow import keras
 
 from .config import ExperimentConfig, load_config
-from .constants import PROJECT_ROOT
+from .constants import PROJECT_ROOT, WORK_ROOT
 from .datasets import build_dataset, read_manifest
 from .features import feature_shape
 from .models import build_model, write_model_summary
@@ -41,7 +41,7 @@ def tensorboard_log_dir(
     Native-Windows TensorFlow 2.21 cannot create summary writers below paths containing
     non-ASCII characters. The project itself may legitimately live below such a path (for
     example ``Università``), so only the transient TensorBoard events are redirected to the
-    user's ASCII-safe temporary directory. All submission artifacts stay in the repository.
+    user's ASCII-safe temporary directory. Run outputs stay under the workspace.
     """
     preferred = run_dir / "tensorboard"
     active_platform = platform_name or __import__("sys").platform
@@ -98,7 +98,13 @@ def train_experiment(
         experiment_id=experiment_id_override or config.experiment_id,
         seed=config.seed if seed_override is None else seed_override,
     )
-    run_dir = PROJECT_ROOT / "artifacts" / "runs" / config.experiment_id
+    config.validate()
+    runs_root = WORK_ROOT / "artifacts" / "runs"
+    run_dir = runs_root / config.experiment_id
+    if run_dir.is_symlink() or run_dir.resolve().parent != runs_root.resolve():
+        raise ProjectError("Training output must be a direct child of the runs directory")
+    if not config.manifest.is_file() or not config.raw_dir.is_dir():
+        raise ProjectError("Missing local data. Run fdl-speech download and prepare first.")
     if run_dir.exists() and any(run_dir.iterdir()):
         if not overwrite:
             raise ProjectError(
@@ -248,7 +254,7 @@ def repeat_selected_seeds(
     rows: list[dict[str, Any]] = []
     for seed in seeds:
         run_id = best_id if seed == 42 else f"{best_id}_seed{seed}"
-        run_dir = PROJECT_ROOT / "artifacts" / "runs" / run_id
+        run_dir = WORK_ROOT / "artifacts" / "runs" / run_id
         if overwrite or not (run_dir / "validation_metrics.json").exists():
             train_experiment(
                 source_config,
@@ -263,7 +269,7 @@ def repeat_selected_seeds(
         rows.append({"selected_config": best_id, "run_id": run_id, "seed": seed, **metrics})
 
     frame = pd.DataFrame(rows).sort_values("seed")
-    output = PROJECT_ROOT / "artifacts" / "tables" / "seed_stability_validation.csv"
+    output = WORK_ROOT / "artifacts" / "tables" / "seed_stability_validation.csv"
     ensure_directory(output.parent)
     frame.to_csv(output, index=False)
     summary = {

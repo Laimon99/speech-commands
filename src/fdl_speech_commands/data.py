@@ -42,7 +42,11 @@ console = Console()
 
 def download_dataset(force: bool = False) -> Path:
     """Download and safely extract Speech Commands v0.01."""
-    if RAW_DATA_DIR.joinpath("validation_list.txt").exists() and not force:
+    if (
+        RAW_DATA_DIR.joinpath("validation_list.txt").exists()
+        and (PROCESSED_DATA_DIR / "dataset_source.json").is_file()
+        and not force
+    ):
         console.print(f"[green]Dataset already extracted:[/] {RAW_DATA_DIR}")
         return RAW_DATA_DIR
 
@@ -309,7 +313,8 @@ def build_manifest(
     return manifest
 
 
-def validate_manifest(manifest: pd.DataFrame, raw_dir: Path = RAW_DATA_DIR) -> None:
+def validate_manifest(manifest: pd.DataFrame, raw_dir: Path | None = RAW_DATA_DIR) -> None:
+    """Check split integrity. Pass None for metadata-only checks without the audio archive."""
     required = {
         "example_id",
         "path",
@@ -347,9 +352,10 @@ def validate_manifest(manifest: pd.DataFrame, raw_dir: Path = RAW_DATA_DIR) -> N
                     f"Speaker leakage between {left} and {right}: {sorted(overlap)[:5]}"
                 )
 
-    missing_paths = [path for path in manifest["path"].unique() if not (raw_dir / path).is_file()]
-    if missing_paths:
-        raise ProjectError(f"Manifest references missing audio: {missing_paths[:5]}")
+    if raw_dir is not None:
+        missing_paths = [path for path in manifest["path"].unique() if not (raw_dir / path).is_file()]
+        if missing_paths:
+            raise ProjectError(f"Manifest references missing audio: {missing_paths[:5]}")
 
     synthetic = manifest[manifest["source_type"] == "background_slice"]
     intervals: dict[str, dict[str, list[tuple[int, int]]]] = {}

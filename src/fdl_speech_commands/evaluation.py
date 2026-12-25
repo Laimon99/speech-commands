@@ -30,7 +30,7 @@ from sklearn.metrics import (
 from tensorflow import keras
 
 from .config import ExperimentConfig, load_config
-from .constants import CLIP_SAMPLES, LABELS, PROJECT_ROOT, SAMPLE_RATE
+from .constants import CLIP_SAMPLES, LABELS, PROJECT_ROOT, SAMPLE_RATE, WORK_ROOT
 from .datasets import build_dataset, read_manifest
 from .features import extract_features
 from .utils import ProjectError, ensure_directory, write_json
@@ -341,7 +341,7 @@ def compare_validation_robustness(
     """
     frames: list[pd.DataFrame] = []
     for run_id in run_ids:
-        run_dir = PROJECT_ROOT / "artifacts" / "runs" / run_id
+        run_dir = WORK_ROOT / "artifacts" / "runs" / run_id
         model_path = run_dir / "best_model.keras"
         config_path = run_dir / "config_resolved.yaml"
         if not model_path.exists() or not config_path.exists():
@@ -355,7 +355,7 @@ def compare_validation_robustness(
         frames.append(frame)
 
     combined = pd.concat(frames, ignore_index=True)
-    table_path = PROJECT_ROOT / "artifacts" / "tables" / "robustness_ablation_validation.csv"
+    table_path = WORK_ROOT / "artifacts" / "tables" / "robustness_ablation_validation.csv"
     ensure_directory(table_path.parent)
     combined.to_csv(table_path, index=False)
 
@@ -376,7 +376,7 @@ def compare_validation_robustness(
     axis.tick_params(axis="x", rotation=25)
     axis.grid(axis="y", alpha=0.2)
     axis.legend(title="Experiment", loc="lower left")
-    figure_path = PROJECT_ROOT / "artifacts" / "figures" / "robustness_ablation_validation.png"
+    figure_path = WORK_ROOT / "artifacts" / "figures" / "robustness_ablation_validation.png"
     ensure_directory(figure_path.parent)
     figure.savefig(figure_path, dpi=180, bbox_inches="tight")
     plt.close(figure)
@@ -390,6 +390,8 @@ def evaluate_run(
     robustness: bool = True,
 ) -> Path:
     run_dir = Path(run_dir).resolve()
+    if run_dir.is_relative_to((PROJECT_ROOT / "artifacts").resolve()):
+        raise ProjectError("Recorded results are read-only. Evaluate a run under work/artifacts/runs.")
     config = load_config(run_dir / "config_resolved.yaml")
     model_path = run_dir / "best_model.keras"
     if not model_path.exists():
@@ -471,7 +473,7 @@ def evaluate_run(
     return output_dir
 
 
-def build_leaderboard(runs_dir: str | Path = PROJECT_ROOT / "artifacts" / "runs") -> pd.DataFrame:
+def build_leaderboard(runs_dir: str | Path = WORK_ROOT / "artifacts" / "runs") -> pd.DataFrame:
     records: list[dict[str, Any]] = []
     locked_experiments = {path.stem for path in (PROJECT_ROOT / "configs").glob("e*.yaml")}
     for run_dir in sorted(Path(runs_dir).glob("e*")):
@@ -496,11 +498,11 @@ def build_leaderboard(runs_dir: str | Path = PROJECT_ROOT / "artifacts" / "runs"
             }
         )
     if not records:
-        raise ProjectError("No completed validation runs found")
+        raise ProjectError("No local validation runs. Train first or read the recorded leaderboard.")
     frame = pd.DataFrame(records).sort_values(
         ["macro_f1", "accuracy"], ascending=False
     ).reset_index(drop=True)
-    output_dir = ensure_directory(PROJECT_ROOT / "artifacts" / "tables")
+    output_dir = ensure_directory(WORK_ROOT / "artifacts" / "tables")
     frame.to_csv(output_dir / "experiment_leaderboard.csv", index=False)
     figure, axis = plt.subplots(figsize=(9, 5), constrained_layout=True)
     plot_frame = frame.melt(
@@ -511,7 +513,8 @@ def build_leaderboard(runs_dir: str | Path = PROJECT_ROOT / "artifacts" / "runs"
     axis.set_xlabel("Experiment")
     axis.set_ylabel("Validation score")
     axis.set_title("Controlled validation comparison")
-    figure.savefig(PROJECT_ROOT / "artifacts" / "figures" / "experiment_leaderboard.png", dpi=180)
+    figure_dir = ensure_directory(WORK_ROOT / "artifacts" / "figures")
+    figure.savefig(figure_dir / "experiment_leaderboard.png", dpi=180)
     plt.close(figure)
     return frame
 
@@ -519,14 +522,16 @@ def build_leaderboard(runs_dir: str | Path = PROJECT_ROOT / "artifacts" / "runs"
 def promote_best_model() -> tuple[Path, Path]:
     leaderboard = build_leaderboard()
     best_id = str(leaderboard.iloc[0]["experiment_id"])
-    source_run = PROJECT_ROOT / "artifacts" / "runs" / best_id
-    model_destination = PROJECT_ROOT / "artifacts" / "models" / "speech_commands_best.keras"
-    config_destination = PROJECT_ROOT / "artifacts" / "models" / "speech_commands_best.yaml"
+    source_run = WORK_ROOT / "artifacts" / "runs" / best_id
+    model_destination = WORK_ROOT / "artifacts" / "models" / "speech_commands_best.keras"
+    config_destination = WORK_ROOT / "artifacts" / "models" / "speech_commands_best.yaml"
     ensure_directory(model_destination.parent)
+    if not (source_run / "best_model.keras").is_file():
+        raise ProjectError(f"Missing checkpoint in {source_run}. Train this experiment first.")
     shutil.copy2(source_run / "best_model.keras", model_destination)
     shutil.copy2(source_run / "config_resolved.yaml", config_destination)
     write_json(
-        PROJECT_ROOT / "artifacts" / "models" / "selection.json",
+        WORK_ROOT / "artifacts" / "models" / "selection.json",
         {
             "selected_experiment": best_id,
             "criterion": "validation macro-F1; validation accuracy tie-breaker",

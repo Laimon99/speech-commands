@@ -3,9 +3,11 @@ message: "If you use this project, please cite both the project and Speech Comma
 title: "Robust keyword spotting on Speech Commands v0.01"
 type: software
 version: 0.1.0
-date-released: 2026-09-08
+repository-code: "https://github.com/Laimon99/speech-commands"
+license: MIT
 authors:
-  - name: "Foundations of Deep Learning project group"
+  - family-names: Ragusini
+    given-names: Simone
 references:
   - type: article
     title: "Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition"

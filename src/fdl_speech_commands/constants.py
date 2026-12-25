@@ -2,6 +2,10 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+# Checked-in evidence is read-only. New experiments have a separate output tree.
+WORK_ROOT = PROJECT_ROOT / "work"
+REFERENCE_MANIFEST = PROJECT_ROOT / "data" / "processed" / "manifest.csv"
+
 DATASET_VERSION = "v0.01"
 DATASET_URL = (
     "https://storage.googleapis.com/download.tensorflow.org/data/"
@@ -9,7 +13,7 @@ DATASET_URL = (
 )
 DATASET_ARCHIVE = PROJECT_ROOT / "data" / "downloads" / "speech_commands_v0.01.tar.gz"
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw" / "speech_commands_v0.01"
-PROCESSED_DATA_DIR = PROJECT_ROOT / "data" / "processed"
+PROCESSED_DATA_DIR = WORK_ROOT / "data" / "processed"
 MANIFEST_PATH = PROCESSED_DATA_DIR / "manifest.csv"
 INVENTORY_PATH = PROCESSED_DATA_DIR / "raw_inventory.csv"
 

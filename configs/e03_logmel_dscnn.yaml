@@ -2,7 +2,7 @@ experiment:
   id: e03_logmel_dscnn
   seed: 42
 data:
-  manifest: data/processed/manifest.csv
+  manifest: work/data/processed/manifest.csv
   raw_dir: data/raw/speech_commands_v0.01
 features:
   kind: log_mel

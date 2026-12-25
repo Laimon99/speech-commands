@@ -4,16 +4,33 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      MPLBACKEND: Agg
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.0.1
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           enable-cache: true
-      - run: uv sync --extra dev
-      - run: uv run ruff check .
-      - run: uv run pytest -m "not data"
+      - run: uv sync --locked --extra dev
+      - name: Check interpreter and dependencies
+        run: |
+          uv run --locked python -c "import os, platform; assert platform.python_version().startswith(os.environ['UV_PYTHON'] + '.')"
+          uv pip check
+      - run: uv run --locked ruff check .
+      - run: uv run --locked pytest -m "not data"
+      - run: uv run --locked fdl-speech smoke-test
+      - run: uv run --locked fdl-speech audit

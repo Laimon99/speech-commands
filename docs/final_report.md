@@ -138,7 +138,7 @@ not a safety-critical or production ASR system.
 ## Reproducibility and references
 
 The repository locks dependencies, seeds, manifests, experiment configurations, saved models,
-predictions, and presentation figures. Full commands are in `docs/reproducibility.md`.
+predictions, and evaluation figures. Full commands are in `docs/reproducibility.md`.
 
 1. Pete Warden. *Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition*.
    [arXiv:1804.03209](https://arxiv.org/abs/1804.03209), 2018.

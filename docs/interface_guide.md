@@ -8,8 +8,8 @@ model. It does not upload recordings or predictions to an external service.
 Open PowerShell in the repository root and run:
 
 ```powershell
-uv sync --extra dev
-uv run fdl-speech app
+uv sync --locked --extra dev
+uv run --locked fdl-speech app
 ```
 
 The default browser opens `http://localhost:8501`. If it does not open automatically, visit
@@ -20,7 +20,7 @@ that address manually. Stop the server with `Ctrl+C` in PowerShell.
 To use another port or avoid opening a browser automatically:
 
 ```powershell
-uv run fdl-speech app --port 8502 --no-open-browser
+uv run --locked fdl-speech app --port 8502 --no-open-browser
 ```
 
 ## Record from the microphone

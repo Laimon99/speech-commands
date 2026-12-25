@@ -11,6 +11,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from .audit import audit_project, print_audit
 from .config import FeatureConfig, ModelConfig, load_config
 from .constants import (
     DATASET_VERSION,
@@ -18,6 +19,8 @@ from .constants import (
     MANIFEST_PATH,
     PROJECT_ROOT,
     RAW_DATA_DIR,
+    REFERENCE_MANIFEST,
+    WORK_ROOT,
 )
 from .data import download_dataset, prepare_data, validate_manifest
 from .datasets import read_manifest
@@ -32,7 +35,6 @@ from .features import extract_features, feature_shape
 from .inference import predict_file
 from .models import build_model
 from .reporting import generate_final_report
-from .submission import audit_project, package_submission, print_audit
 from .training import repeat_selected_seeds, train_all, train_experiment
 from .utils import ProjectError, runtime_metadata, set_global_determinism
 
@@ -57,7 +59,8 @@ def doctor() -> None:
     table.add_row("Physical devices", ", ".join(metadata.get("devices", [])))
     table.add_row("Dataset protocol", DATASET_VERSION)
     table.add_row("Raw dataset", "ready" if RAW_DATA_DIR.exists() else "not downloaded")
-    table.add_row("Manifest", "ready" if MANIFEST_PATH.exists() else "not prepared")
+    table.add_row("Reference manifest", "ready" if REFERENCE_MANIFEST.is_file() else "missing")
+    table.add_row("Local manifest", "ready" if MANIFEST_PATH.is_file() else "not prepared")
     console.print(table)
 
 
@@ -82,7 +85,7 @@ def prepare_command(
 
 @app.command("eda")
 def eda_command(seed: Annotated[int, typer.Option()] = 42) -> None:
-    """Generate the committed exploratory analysis figures and tables."""
+    """Generate local exploratory analysis figures and tables."""
     run_eda(seed=seed)
 
 
@@ -150,6 +153,11 @@ def finalize_command(
     bootstrap_resamples: Annotated[int, typer.Option(min=100)] = 10_000,
 ) -> None:
     """Promote the selected model and perform its one-time frozen test evaluation."""
+    runs_dir = WORK_ROOT / "artifacts" / "runs"
+    if any(runs_dir.glob("*/evaluation_testing/metrics.json")):
+        raise ProjectError(
+            "Test evaluation already exists. Keep separate experiments in separate workspaces."
+        )
     model, run_dir = promote_best_model()
     console.print(f"[green]Promoted[/] {run_dir.name} -> {model}")
     evaluate_run(run_dir, "testing", bootstrap_resamples, robustness=True)
@@ -163,30 +171,11 @@ def report_command() -> None:
 
 @app.command("audit")
 def audit_command() -> None:
-    """Run the strict final-delivery audit without creating an archive."""
+    """Verify the recorded model, test results and data splits without downloading audio."""
     checks = audit_project()
     print_audit(checks)
     if not all(check.passed for check in checks):
         raise typer.Exit(code=1)
-
-
-@app.command("package")
-def package_command(
-    review: Annotated[
-        bool,
-        typer.Option(
-            "--review",
-            help="Build a review-only ZIP while the three author identities remain unset.",
-        ),
-    ] = False,
-) -> None:
-    """Create the final eLearning ZIP, or an explicitly non-submittable review bundle."""
-    output = (
-        PROJECT_ROOT / "submission" / "fdl_speech_commands_review.zip"
-        if review
-        else PROJECT_ROOT / "submission" / "fdl_speech_commands_elearning.zip"
-    )
-    package_submission(output, review_mode=review)
 
 
 @app.command("infer")
@@ -253,9 +242,9 @@ def smoke_test() -> None:
         output = model(features[tf.newaxis], training=False)
         if tuple(output.shape) != (1, len(LABELS)) or not np.isfinite(output.numpy()).all():
             raise ProjectError(f"Smoke test failed for {model_name}")
-        config_paths = list((PROJECT_ROOT / "configs").glob("e*.yaml"))
-        for path in config_paths:
-            load_config(path)
+    for path in (PROJECT_ROOT / "configs").glob("e*.yaml"):
+        load_config(path)
+    validate_manifest(read_manifest(REFERENCE_MANIFEST), raw_dir=None)
     if MANIFEST_PATH.exists():
         manifest = read_manifest(MANIFEST_PATH)
         validate_manifest(manifest)
@@ -267,4 +256,4 @@ def main() -> None:
         app()
     except ProjectError as error:
         console.print(f"[bold red]Project error:[/] {error}")
-        raise typer.Exit(code=1) from error
+        raise SystemExit(1) from error
