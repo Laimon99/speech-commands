@@ -12,6 +12,7 @@ export async function serve(port = 0) {
     wav: "audio/wav",
     html: "text/html; charset=utf-8",
     css: "text/css",
+    png: "image/png",
     woff2: "font/woff2",
     txt: "text/plain",
   };

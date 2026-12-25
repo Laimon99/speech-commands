@@ -5,7 +5,8 @@ import { chromium } from "../work/browser-tools/node_modules/playwright-core/ind
 import { serve } from "./serve.mjs";
 
 const live = process.argv.includes("--live");
-const { server, url } = live ? { url: "https://speech-commands.trail-seahorse.workers.dev" } : await serve();
+const publicOrigin = "https://speech-commands.trail-seahorse.workers.dev";
+const { server, url } = live ? { url: publicOrigin } : await serve();
 const base = "work/browser/",
   fixtures = base + "fixtures/";
 const reference = JSON.parse(await readFile(fixtures + "noise.json"));
@@ -16,6 +17,45 @@ const errors = [],
   issues = [];
 const checks = {};
 const desktop = { width: 1366, height: 940 };
+
+// Check what a link crawler receives, without running the application.
+async function checkSocialPreview(browser) {
+  const preview = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await preview.goto(url);
+    const meta = async (key) => {
+      const attr = key.startsWith("og:") ? "property" : "name";
+      const tag = preview.locator(`head meta[${attr}="${key}"]`);
+      assert.equal(await tag.count(), 1, key);
+      const value = await tag.getAttribute("content");
+      assert.ok(value?.trim(), key);
+      return value;
+    };
+    const canonical = await preview.locator('head link[rel="canonical"]').getAttribute("href");
+    assert.equal(canonical, publicOrigin + "/");
+    assert.equal(await meta("og:url"), canonical);
+    assert.equal(await meta("og:type"), "website");
+    assert.equal(await meta("twitter:card"), "summary_large_image");
+    for (const key of ["title", "description", "image", "image:alt"]) {
+      assert.equal(await meta("twitter:" + key), await meta("og:" + key), key);
+    }
+    const image = new URL(await meta("og:image"));
+    assert.equal(image.href, canonical + "social-preview.png");
+    assert.equal(await meta("og:image:type"), "image/png");
+    assert.equal(await meta("og:image:width"), "1200");
+    assert.equal(await meta("og:image:height"), "630");
+    // Test the local build before the new image exists on the public host.
+    const response = await preview.goto(url + image.pathname);
+    assert.equal(response.status(), 200);
+    assert.equal(response.headers()["content-type"], "image/png");
+    const size = await preview.locator("img").evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+    assert.deepEqual(size, [1200, 630]);
+    return size;
+  } finally {
+    await preview.close();
+  }
+}
+
 let browser;
 try {
   browser = await chromium.launch({
@@ -83,6 +123,7 @@ try {
   assert.equal(await page.textContent("#confidence"), "99.53%");
   await screen("lab");
   await axe("examples");
+  checks.socialPreview = await checkSocialPreview(browser);
   console.log("Testing noise outputs");
   let maxP = 0,
     maxSample = 0;

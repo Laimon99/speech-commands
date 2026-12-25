@@ -8,7 +8,7 @@ import { site } from "./serve.mjs";
 const files = [
   "audio.mjs", "boot.mjs", "capture.mjs", "command.onnx", "credits.html",
   "engine.mjs", "filters.bin", "hann.bin", "index.html", "inter.woff2",
-  "lab.css", "lab.mjs", "labels.json", "render.mjs",
+  "lab.css", "lab.mjs", "labels.json", "render.mjs", "social-preview.png",
   "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm", "ort.wasm.min.mjs",
   "code-license.txt", "inter-license.txt", "ort-license.txt", "ort-notices.txt",
   ...["stop","up","down"].flatMap((key) =>

@@ -107,6 +107,16 @@ This port lacked Web Audio and microphone access. Playback of personal clips
 depends on browser audio support. Physical phones, microphone hardware and
 acoustic quality remain unverified.
 
+## Link previews
+
+The canonical URL, Open Graph tags and large-image card are in
+[`static/index.html`](static/index.html). The [1200 × 630 PNG](static/social-preview.png)
+is served with the demo, independently of the repository's GitHub preview.
+The interface test opens the page with JavaScript disabled, compares the
+metadata and checks that the image decodes at the declared size. Local runs
+resolve the image path against the local server. After deploying, run the
+live checks below before refreshing any cached social preview.
+
 ## Static hosting decision
 
 Checked on 25 December 2026 against Cloudflare's
@@ -114,12 +124,12 @@ Checked on 25 December 2026 against Cloudflare's
 and [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/).
 A static-only upload built locally fits the documented free tier.
 
-| Resource | Public deployment | Workers Free |
+| Resource | Static build | Workers Free |
 | --- | ---: | ---: |
-| Public assets | 36 | 20,000 |
+| Public assets | 37 | 20,000 |
 | Largest single file (WASM) | 14.16 MiB | 25 MiB |
 | ONNX model | 1.16 MiB | 25 MiB per file |
-| Total uncompressed files | 17.01 MiB | Per-file limit applies |
+| Total uncompressed files | 17.41 MiB | Per-file limit applies |
 
 Use static assets alone with no custom Worker script, external runtime CDN,
 paid API, storage binding or hosted build. Static asset requests are free and
@@ -150,7 +160,7 @@ and [third-party notices](https://github.com/microsoft/onnxruntime/blob/v1.31.1/
 are from ONNX Runtime tag v1.31.1, commit
 `6af1a932e2286d5c58166085d24c68783033edee`. Refresh both if upgrading.
 
-The public release on 25 December 2026 used Wrangler 4.177.0, version ID
+The first public release on 25 December 2026 used Wrangler 4.177.0, version ID
 `137e487f-af5a-4f43-b14a-5676bef3b0d4`. Its ONNX SHA-256 is
 `4802e179bf6930aa45684dd67679724b2dd87de8812572b3a00d59f25760c931`.
 The static project has no application script, external inference service or
@@ -174,7 +184,7 @@ $env:PLAYWRIGHT_BROWSERS_PATH="$PWD/work/browsers"
 node browser/mobile.mjs --live
 ```
 
-All 36 public assets matched their local SHA-256 digests. The test page,
+In the first release, all 36 public assets matched their local SHA-256 digests. The test page,
 noise metadata, publication manifest and headers file returned 404. The Edge
 suite passed over HTTPS, including uploads, simulated microphone, persistent
 voice prompts, nine noise comparisons and nine accessibility scans. A separate
