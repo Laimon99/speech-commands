@@ -59,7 +59,7 @@
     "stop",
     "go"
   ],
-  "manifest_sha256": "50e65284fd78853ad4fab475c645d22af6dfd54e6dbdf8e0d455f6fe0c47a099",
+  "manifest_sha256": "2d4840d78e17e4af32c1378b912361c39c879efdeeb2a30c1041933309550476",
   "seed": 42,
   "silence_percentage": 10.0,
   "unknown_percentage": 10.0

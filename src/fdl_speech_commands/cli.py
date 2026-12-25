@@ -37,6 +37,7 @@ from .models import build_model
 from .reporting import generate_final_report
 from .training import repeat_selected_seeds, train_all, train_experiment
 from .utils import ProjectError, runtime_metadata, set_global_determinism
+from .verification import verify_model
 
 app = typer.Typer(
     name="fdl-speech",
@@ -81,6 +82,18 @@ def prepare_command(
 ) -> None:
     """Create raw inventory and leakage-checked 12-class manifest."""
     prepare_data(force_inventory=force_inventory, seed=seed)
+
+
+@app.command("verify-model")
+def verify_model_command(
+    robustness: Annotated[
+        bool,
+        typer.Option("--robustness", help="Include three noise levels and both 100 ms shifts."),
+    ] = False,
+) -> None:
+    """Replay the frozen model on the prepared test set without training or selection."""
+    summary = verify_model(robustness=robustness)
+    console.print(f"[green]Verification passed.[/] {summary.relative_to(PROJECT_ROOT)}")
 
 
 @app.command("eda")

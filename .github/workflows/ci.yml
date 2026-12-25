@@ -32,5 +32,7 @@ jobs:
           uv pip check
       - run: uv run --locked ruff check .
       - run: uv run --locked pytest -m "not data"
+      - run: uv run --locked fdl-speech doctor
+      - run: uv run --locked fdl-speech infer artifacts/demo/stop_scv1-027920.wav
       - run: uv run --locked fdl-speech smoke-test
       - run: uv run --locked fdl-speech audit

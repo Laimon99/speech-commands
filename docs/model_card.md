@@ -4,7 +4,7 @@
 
 - Task: classify one second of mono 16 kHz audio into 12 keyword-spotting classes.
 - Selected experiment: `e05_logmel_crnn_aug` by validation macro-F1.
-- Framework: TensorFlow 2.21 with Keras 3.15.
+- Training environment: TensorFlow 2.21.0 with Keras 3.15.1.
 - Parameters: 292,271.
 - Serialized Keras model: 3.42 MiB at `artifacts/models/speech_commands_best.keras`.
 - Test accuracy: 0.9312; macro-F1: 0.9315.
@@ -12,6 +12,9 @@
 - Compiled end-to-end CPU latency: 3.33 ms median at batch size
   one, including feature extraction (200 timed repetitions).
 - Test macro-F1 95% stratified-bootstrap CI: [0.9228, 0.9402].
+
+See the [verification record](verification.md) for a separate replay of the
+saved model with the current lockfile, including noise and time-shift checks.
 
 ## Intended use
 

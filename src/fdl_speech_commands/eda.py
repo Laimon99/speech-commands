@@ -191,15 +191,15 @@ def run_eda(
     _plot_class_examples(manifest, raw_dir, figure_dir / "class_spectrogram_examples.png")
 
     raw_counts = inventory["original_word"].value_counts().rename_axis("word").rename("recordings")
-    raw_counts.to_csv(table_dir / "raw_word_counts.csv")
+    raw_counts.to_csv(table_dir / "raw_word_counts.csv", lineterminator="\n")
     split_counts = (
         manifest.groupby(["split", "label"], observed=True)
         .size()
         .rename("examples")
         .reset_index()
     )
-    split_counts.to_csv(table_dir / "modeling_split_counts.csv", index=False)
-    energy_sample.to_csv(table_dir / "eda_energy_sample.csv", index=False)
+    split_counts.to_csv(table_dir / "modeling_split_counts.csv", index=False, lineterminator="\n")
+    energy_sample.to_csv(table_dir / "eda_energy_sample.csv", index=False, lineterminator="\n")
 
     speech = inventory[inventory["original_word"] != BACKGROUND_NOISE_DIR]
     speakers = speech["speaker_id"].nunique()

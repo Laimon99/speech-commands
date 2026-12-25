@@ -246,6 +246,9 @@ def _write_final_model_card(
     selected_id: str,
     output: Path,
 ) -> None:
+    environment = read_json(
+        _require(WORK_ROOT / "artifacts" / "runs" / selected_id / "environment.json")
+    )
     model_size = metrics["model_size_bytes"] / 2**20
     text = f"""# Model card: Speech Commands keyword spotter
 
@@ -253,7 +256,7 @@ def _write_final_model_card(
 
 - Task: classify one second of mono 16 kHz audio into 12 keyword-spotting classes.
 - Selected experiment: `{selected_id}` by validation macro-F1.
-- Framework: TensorFlow 2.21 with Keras 3.15.
+- Training environment: TensorFlow {environment['tensorflow']} with Keras {environment['keras']}.
 - Parameters: {metrics['parameters']:,}.
 - Serialized Keras model: {model_size:.2f} MiB at `artifacts/models/speech_commands_best.keras`.
 - Test accuracy: {metrics['accuracy']:.4f}; macro-F1: {metrics['macro_f1']:.4f}.

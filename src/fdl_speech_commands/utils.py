@@ -36,7 +36,7 @@ def sha256_file(path: str | Path, chunk_size: int = 8 * 1024 * 1024) -> str:
 def write_json(path: str | Path, payload: Any) -> None:
     target = Path(path)
     ensure_directory(target.parent)
-    with target.open("w", encoding="utf-8") as stream:
+    with target.open("w", encoding="utf-8", newline="\n") as stream:
         json.dump(payload, stream, indent=2, sort_keys=True, default=_json_default)
         stream.write("\n")
 

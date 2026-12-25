@@ -27,6 +27,7 @@ from .constants import (
     MANIFEST_PATH,
     PROCESSED_DATA_DIR,
     RAW_DATA_DIR,
+    REFERENCE_MANIFEST,
     SAMPLE_RATE,
     SILENCE_LABEL,
     SILENCE_PERCENTAGE,
@@ -35,48 +36,68 @@ from .constants import (
     UNKNOWN_LABEL,
     UNKNOWN_PERCENTAGE,
 )
-from .utils import ProjectError, ensure_directory, sha256_file, write_json
+from .utils import ProjectError, ensure_directory, read_json, sha256_file, write_json
 
 console = Console()
 
 
+def verify_archive(archive: Path) -> dict[str, Any]:
+    """Reject partial downloads or the wrong corpus before extraction."""
+    expected = read_json(REFERENCE_MANIFEST.parent / "dataset_source.json")
+    if not archive.is_file():
+        raise ProjectError("Missing Speech Commands archive. Run fdl-speech download.")
+    if (
+        archive.stat().st_size != expected["archive_bytes"]
+        or sha256_file(archive) != expected["archive_sha256"]
+    ):
+        raise ProjectError("Archive size or SHA-256 mismatch. Run fdl-speech download --force.")
+    return expected
+
+
+def verify_manifest_checksum(path: Path) -> None:
+    expected = read_json(REFERENCE_MANIFEST.with_suffix(".metadata.json"))["manifest_sha256"]
+    if not path.is_file() or sha256_file(path) != expected:
+        raise ProjectError(
+            f"Missing manifest or SHA-256 mismatch: {path}. "
+            "Check the reference and run fdl-speech prepare with default settings."
+        )
+
+
 def download_dataset(force: bool = False) -> Path:
     """Download and safely extract Speech Commands v0.01."""
-    if (
-        RAW_DATA_DIR.joinpath("validation_list.txt").exists()
-        and (PROCESSED_DATA_DIR / "dataset_source.json").is_file()
-        and not force
-    ):
-        console.print(f"[green]Dataset already extracted:[/] {RAW_DATA_DIR}")
-        return RAW_DATA_DIR
-
     ensure_directory(DATASET_ARCHIVE.parent)
     ensure_directory(RAW_DATA_DIR.parent)
-    if force and DATASET_ARCHIVE.exists():
-        DATASET_ARCHIVE.unlink()
+    if force:
+        DATASET_ARCHIVE.unlink(missing_ok=True)
+        DATASET_ARCHIVE.with_suffix(DATASET_ARCHIVE.suffix + ".part").unlink(missing_ok=True)
 
     if not DATASET_ARCHIVE.exists():
         _stream_download(DATASET_URL, DATASET_ARCHIVE)
     else:
         console.print(f"[green]Archive already downloaded:[/] {DATASET_ARCHIVE}")
 
+    archive_info = verify_archive(DATASET_ARCHIVE)
+    required = ["validation_list.txt", "testing_list.txt", "LICENSE"]
+    metadata = PROCESSED_DATA_DIR / "dataset_source.json"
+    if (
+        not force
+        and metadata.is_file()
+        and read_json(metadata) == archive_info
+        and all((RAW_DATA_DIR / name).is_file() for name in required)
+    ):
+        console.print(f"[green]Dataset already extracted:[/] {RAW_DATA_DIR}")
+        return RAW_DATA_DIR
+
     if RAW_DATA_DIR.exists() and force:
         shutil.rmtree(RAW_DATA_DIR)
     ensure_directory(RAW_DATA_DIR)
     _safe_extract_tar(DATASET_ARCHIVE, RAW_DATA_DIR)
 
-    required = ["validation_list.txt", "testing_list.txt", "LICENSE"]
     missing = [name for name in required if not RAW_DATA_DIR.joinpath(name).exists()]
     if missing:
         raise ProjectError(f"Dataset extraction incomplete; missing {missing}")
 
-    archive_info = {
-        "version": DATASET_VERSION,
-        "url": DATASET_URL,
-        "archive_bytes": DATASET_ARCHIVE.stat().st_size,
-        "archive_sha256": sha256_file(DATASET_ARCHIVE),
-    }
-    write_json(PROCESSED_DATA_DIR / "dataset_source.json", archive_info)
+    write_json(metadata, archive_info)
     console.print(f"[green]Extracted dataset to[/] {RAW_DATA_DIR}")
     return RAW_DATA_DIR
 
@@ -172,7 +193,7 @@ def build_raw_inventory(raw_dir: Path = RAW_DATA_DIR, output: Path = INVENTORY_P
         )
     frame = pd.DataFrame.from_records(records).sort_values("path").reset_index(drop=True)
     ensure_directory(output.parent)
-    frame.to_csv(output, index=False)
+    frame.to_csv(output, index=False, lineterminator="\n")
     console.print(f"[green]Raw inventory written:[/] {output}")
     return frame
 
@@ -221,19 +242,20 @@ def _silence_records(
 
 
 def build_manifest(
-    raw_dir: Path = RAW_DATA_DIR,
+    raw_dir: Path | None = RAW_DATA_DIR,
     inventory_path: Path = INVENTORY_PATH,
     output: Path = MANIFEST_PATH,
     seed: int = 42,
     unknown_percentage: float = UNKNOWN_PERCENTAGE,
     silence_percentage: float = SILENCE_PERCENTAGE,
 ) -> pd.DataFrame:
-    """Build the deterministic 12-class manifest used by every experiment."""
-    inventory = (
-        pd.read_csv(inventory_path, keep_default_na=False)
-        if inventory_path.exists()
-        else build_raw_inventory(raw_dir, inventory_path)
-    )
+    """Pass raw_dir=None to rebuild from an existing inventory without checking audio."""
+    if inventory_path.is_file():
+        inventory = pd.read_csv(inventory_path, keep_default_na=False)
+    elif raw_dir is not None:
+        inventory = build_raw_inventory(raw_dir, inventory_path)
+    else:
+        raise ProjectError("Metadata-only preparation requires an existing inventory")
     if set(inventory["sample_rate"].unique()) != {SAMPLE_RATE}:
         raise ProjectError("Expected every Speech Commands recording to use 16 kHz audio")
     if set(inventory["channels"].unique()) != {1}:
@@ -290,7 +312,7 @@ def build_manifest(
     manifest["example_id"] = [f"scv1-{index:06d}" for index in range(len(manifest))]
     validate_manifest(manifest, raw_dir)
     ensure_directory(output.parent)
-    manifest.to_csv(output, index=False)
+    manifest.to_csv(output, index=False, lineterminator="\n")
 
     counts = (
         manifest.groupby(["split", "label"], observed=True)

@@ -81,7 +81,10 @@ def test_new_report_is_isolated_from_reference(tmp_path, monkeypatch) -> None:
     assert output.read_text(encoding="utf-8") == (PROJECT_ROOT / "docs/final_report.md").read_text(
         encoding="utf-8"
     )
-    assert output.with_name("model_card.md").is_file()
+    card = output.with_name("model_card.md").read_text(encoding="utf-8")
+    environment = json.loads((EVALUATION.parent / "environment.json").read_text())
+    assert f"TensorFlow {environment['tensorflow']} with Keras {environment['keras']}" in card
+    assert "verification.md" not in card
 
 
 def test_finalize_refuses_to_repeat_a_test(tmp_path, monkeypatch) -> None:

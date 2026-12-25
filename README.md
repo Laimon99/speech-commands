@@ -106,23 +106,16 @@ For the example pictured above:
 uv run --locked fdl-speech infer artifacts/demo/stop_scv1-027920.wav
 ```
 
-<details>
-<summary>Development checks and full reproduction</summary>
+## Verify the results
 
-```bash
-uv run --locked fdl-speech doctor
-uv run --locked ruff check .
-uv run --locked pytest -m "not data"
-uv run --locked fdl-speech smoke-test
-uv run --locked fdl-speech audit
-```
+| Goal | What you need |
+| --- | --- |
+| [Check the saved results](docs/reproducibility.md#1-quick-checks) | Included model, 13 selected clips and 3,081 recorded predictions |
+| [Replay the test set](docs/reproducibility.md#2-replay-all-test-audio-with-the-saved-model) | Original audio and saved weights, with optional noise and time shifts |
+| [Train from scratch](docs/reproducibility.md#3-run-the-full-experiment) | Original audio, five experiments and two additional training seeds |
 
-The [reproducibility guide](docs/reproducibility.md) provides the complete sequence
-for dataset preparation, training, repeated-seed checks, final evaluation and
-report generation. Dependencies are locked in `uv.lock`; experiment definitions are in
-`configs/`. Full reproduction is separate from the local demo.
-
-</details>
+The [verification record](docs/verification.md) compares expected and observed
+results and explains the numerical tolerances and limits of each check.
 
 ## Documentation and repository map
 

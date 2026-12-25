@@ -38,7 +38,7 @@ from .utils import ProjectError, ensure_directory, write_json
 console = Console()
 
 
-def _probabilities(logits: np.ndarray) -> np.ndarray:
+def logits_to_probabilities(logits: np.ndarray) -> np.ndarray:
     shifted = logits - np.max(logits, axis=1, keepdims=True)
     exponent = np.exp(shifted)
     return exponent / np.sum(exponent, axis=1, keepdims=True)
@@ -230,7 +230,9 @@ def _qualitative_gallery(
     figure.suptitle("Qualitative audit: confident failures and ambiguous successes", fontsize=16)
     figure.savefig(output_dir / "qualitative_gallery.png", dpi=180, bbox_inches="tight")
     plt.close(figure)
-    pd.DataFrame(records).to_csv(output_dir / "qualitative_samples.csv", index=False)
+    pd.DataFrame(records).to_csv(
+        output_dir / "qualitative_samples.csv", index=False, lineterminator="\n"
+    )
 
 
 def _measure_latency(
@@ -277,6 +279,35 @@ def _measure_latency(
     }
 
 
+ROBUSTNESS_CONDITIONS = (
+    ("clean", None, 0),
+    ("background_20db", 20.0, 0),
+    ("background_10db", 10.0, 0),
+    ("background_0db", 0.0, 0),
+    ("shift_plus_100ms", None, 1_600),
+    ("shift_minus_100ms", None, -1_600),
+)
+
+
+def prediction_frame(example_ids, labels: np.ndarray, probabilities: np.ndarray) -> pd.DataFrame:
+    predicted = probabilities.argmax(axis=1)
+    confidence = probabilities.max(axis=1)
+    predictions = pd.DataFrame(
+        {
+            "example_id": example_ids,
+            "true_index": labels,
+            "true_label": [LABELS[index] for index in labels],
+            "predicted_index": predicted,
+            "predicted_label": [LABELS[index] for index in predicted],
+            "confidence": confidence,
+            "correct": labels == predicted,
+        }
+    )
+    for index, label in enumerate(LABELS):
+        predictions[f"probability_{label}"] = probabilities[:, index]
+    return predictions
+
+
 def _robustness_sweep(
     model: keras.Model,
     config: ExperimentConfig,
@@ -285,15 +316,7 @@ def _robustness_sweep(
     output_dir: Path,
 ) -> pd.DataFrame:
     records: list[dict[str, Any]] = []
-    conditions = [
-        ("clean", None, 0),
-        ("background_20db", 20.0, 0),
-        ("background_10db", 10.0, 0),
-        ("background_0db", 0.0, 0),
-        ("shift_plus_100ms", None, 1_600),
-        ("shift_minus_100ms", None, -1_600),
-    ]
-    for name, snr, shift in conditions:
+    for name, snr, shift in ROBUSTNESS_CONDITIONS:
         dataset = build_dataset(
             manifest,
             config.raw_dir,
@@ -313,7 +336,7 @@ def _robustness_sweep(
             }
         )
     frame = pd.DataFrame(records)
-    frame.to_csv(output_dir / "robustness.csv", index=False)
+    frame.to_csv(output_dir / "robustness.csv", index=False, lineterminator="\n")
     figure, axis = plt.subplots(figsize=(9, 5), constrained_layout=True)
     plot_frame = frame.melt("condition", value_vars=["accuracy", "macro_f1"], var_name="metric")
     sns.barplot(data=plot_frame, x="condition", y="value", hue="metric", ax=axis)
@@ -357,7 +380,7 @@ def compare_validation_robustness(
     combined = pd.concat(frames, ignore_index=True)
     table_path = WORK_ROOT / "artifacts" / "tables" / "robustness_ablation_validation.csv"
     ensure_directory(table_path.parent)
-    combined.to_csv(table_path, index=False)
+    combined.to_csv(table_path, index=False, lineterminator="\n")
 
     figure, axis = plt.subplots(figsize=(11, 6), constrained_layout=True)
     sns.lineplot(
@@ -408,25 +431,12 @@ def evaluate_run(
     )
     labels = np.concatenate([batch.numpy() for _, batch in dataset])
     logits = model.predict(dataset, verbose=1)
-    probabilities = _probabilities(logits)
+    probabilities = logits_to_probabilities(logits)
     predicted = probabilities.argmax(axis=1)
-    confidence = probabilities.max(axis=1)
 
     output_dir = ensure_directory(run_dir / f"evaluation_{split}")
-    predictions = pd.DataFrame(
-        {
-            "example_id": subset["example_id"],
-            "true_index": labels,
-            "true_label": [LABELS[index] for index in labels],
-            "predicted_index": predicted,
-            "predicted_label": [LABELS[index] for index in predicted],
-            "confidence": confidence,
-            "correct": labels == predicted,
-        }
-    )
-    for index, label in enumerate(LABELS):
-        predictions[f"probability_{label}"] = probabilities[:, index]
-    predictions.to_csv(output_dir / "predictions.csv", index=False)
+    predictions = prediction_frame(subset["example_id"], labels, probabilities)
+    predictions.to_csv(output_dir / "predictions.csv", index=False, lineterminator="\n")
 
     report = classification_report(
         labels,
@@ -436,9 +446,11 @@ def evaluate_run(
         output_dict=True,
         zero_division=0,
     )
-    pd.DataFrame(report).transpose().to_csv(output_dir / "classification_report.csv")
+    pd.DataFrame(report).transpose().to_csv(
+        output_dir / "classification_report.csv", lineterminator="\n"
+    )
     ece, calibration = expected_calibration_error(labels, probabilities)
-    calibration.to_csv(output_dir / "calibration_bins.csv", index=False)
+    calibration.to_csv(output_dir / "calibration_bins.csv", index=False, lineterminator="\n")
     intervals = stratified_bootstrap_intervals(
         labels, predicted, resamples=bootstrap_resamples
     )
@@ -503,7 +515,7 @@ def build_leaderboard(runs_dir: str | Path = WORK_ROOT / "artifacts" / "runs") -
         ["macro_f1", "accuracy"], ascending=False
     ).reset_index(drop=True)
     output_dir = ensure_directory(WORK_ROOT / "artifacts" / "tables")
-    frame.to_csv(output_dir / "experiment_leaderboard.csv", index=False)
+    frame.to_csv(output_dir / "experiment_leaderboard.csv", index=False, lineterminator="\n")
     figure, axis = plt.subplots(figsize=(9, 5), constrained_layout=True)
     plot_frame = frame.melt(
         id_vars="experiment_id", value_vars=["accuracy", "macro_f1"], var_name="metric"

@@ -13,9 +13,10 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 from tensorflow import keras
 
 from .constants import LABELS, PROJECT_ROOT, REFERENCE_MANIFEST
-from .data import validate_manifest
+from .data import validate_manifest, verify_manifest_checksum
 from .datasets import read_manifest
-from .utils import ProjectError, read_json
+from .inference import DEFAULT_CONFIG_PATH, DEFAULT_MODEL_PATH
+from .utils import ProjectError, read_json, sha256_file
 
 console = Console()
 
@@ -33,6 +34,8 @@ FINAL_REQUIRED_FILES = (
     "CITATION.cff",
     "pyproject.toml",
     "uv.lock",
+    "configs/reference_checksums.json",
+    "docs/verification.md",
     "configs/e01_mfcc_mlp.yaml",
     "configs/e02_logmel_cnn.yaml",
     "configs/e03_logmel_dscnn.yaml",
@@ -129,6 +132,7 @@ def _check_manifest() -> AuditCheck:
     if not REFERENCE_MANIFEST.exists():
         return AuditCheck("recorded split integrity", False, "manifest missing")
     try:
+        verify_manifest_checksum(REFERENCE_MANIFEST)
         manifest = read_manifest(REFERENCE_MANIFEST)
         validate_manifest(manifest, raw_dir=None)
     except Exception as error:
@@ -140,12 +144,24 @@ def _check_manifest() -> AuditCheck:
     )
 
 
+def verify_model_files() -> None:
+    checksums = read_json(PROJECT_ROOT / "configs" / "reference_checksums.json")
+    for path in (DEFAULT_MODEL_PATH, DEFAULT_CONFIG_PATH):
+        if not path.is_file() or sha256_file(path) != checksums[path.name]:
+            raise ProjectError(f"Missing reference file or SHA-256 mismatch: {path.name}")
+
+
+def read_predictions(path: Path) -> pd.DataFrame:
+    frame = pd.read_csv(path)
+    if frame["example_id"].isna().any() or not frame["example_id"].is_unique:
+        raise ProjectError("Missing or duplicate prediction IDs")
+    return frame.set_index("example_id")
+
+
 def _verify_predictions(evaluation: Path, metrics: dict) -> int:
     manifest = read_manifest(REFERENCE_MANIFEST)
     expected = manifest.loc[manifest["split"] == "testing"].set_index("example_id")["label"]
-    predictions = pd.read_csv(evaluation / "predictions.csv").set_index(
-        "example_id", verify_integrity=True
-    )
+    predictions = read_predictions(evaluation / "predictions.csv")
     truth = predictions["true_label"]
     predicted = predictions["predicted_label"]
     if not truth.sort_index().equals(expected.sort_index()) or len(truth) != metrics["examples"]:
@@ -164,11 +180,12 @@ def _verify_predictions(evaluation: Path, metrics: dict) -> int:
 
 
 def _check_model_and_metrics() -> AuditCheck:
-    model_path = PROJECT_ROOT / "artifacts" / "models" / "speech_commands_best.keras"
+    model_path = DEFAULT_MODEL_PATH
     selection_path = PROJECT_ROOT / "artifacts" / "models" / "selection.json"
     if not model_path.exists() or not selection_path.exists():
         return AuditCheck("loadable final model and metrics", False, "model or selection missing")
     try:
+        verify_model_files()
         selection = read_json(selection_path)
         evaluation = (
             PROJECT_ROOT

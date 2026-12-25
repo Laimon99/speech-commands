@@ -206,7 +206,7 @@ def train_experiment(
         callbacks=callbacks,
         verbose=2,
     )
-    pd.DataFrame(history.history).to_csv(run_dir / "history.csv", index_label="epoch")
+    pd.DataFrame(history.history).to_csv(run_dir / "history.csv", index_label="epoch", lineterminator="\n")
 
     if not checkpoint.exists():
         model.save(checkpoint)
@@ -271,7 +271,7 @@ def repeat_selected_seeds(
     frame = pd.DataFrame(rows).sort_values("seed")
     output = WORK_ROOT / "artifacts" / "tables" / "seed_stability_validation.csv"
     ensure_directory(output.parent)
-    frame.to_csv(output, index=False)
+    frame.to_csv(output, index=False, lineterminator="\n")
     summary = {
         "selected_config": best_id,
         "seeds": list(seeds),
