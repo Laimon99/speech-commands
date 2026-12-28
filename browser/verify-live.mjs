@@ -3,12 +3,21 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
 const origin = "https://speech-commands.trail-seahorse.workers.dev";
+const { homepage } = JSON.parse(await readFile("docs/github.json", "utf8"));
+const redirect = await fetch(origin + "/", { redirect: "manual" });
+assert.equal(redirect.status, 302);
+assert.equal(redirect.headers.get("location"), homepage);
+const project = await fetch(homepage);
+assert.equal(project.status, 200);
+assert.equal(project.url, homepage);
+assert.match(await project.text(), /href="\/lab\/speech\/credits"/);
+
 const expected = JSON.parse(await readFile("work/browser/publication.json"));
 const checked = {}, pending = Object.entries(expected);
 async function verify() {
   while (pending.length) {
     const [name, hash] = pending.shift();
-    const response = await fetch(origin + "/" + (name === "index.html" ? "" : name));
+    const response = await fetch(origin + "/" + (name === "index.html" ? "original" : name));
     assert.equal(new URL(response.url).origin, origin);
     assert.equal(response.status, 200, name);
     if (name === "index.html") {

@@ -7,6 +7,7 @@ import { serve } from "./serve.mjs";
 const live = process.argv.includes("--live");
 const publicOrigin = "https://speech-commands.trail-seahorse.workers.dev";
 const { server, url } = live ? { url: publicOrigin } : await serve();
+const entry = live ? url + "/original" : url;
 const base = "work/browser/",
   fixtures = base + "fixtures/";
 const reference = JSON.parse(await readFile(fixtures + "noise.json"));
@@ -22,7 +23,7 @@ const desktop = { width: 1366, height: 940 };
 async function checkSocialPreview(browser) {
   const preview = await browser.newPage({ javaScriptEnabled: false });
   try {
-    await preview.goto(url);
+    await preview.goto(entry);
     const meta = async (key) => {
       const attr = key.startsWith("og:") ? "property" : "name";
       const tag = preview.locator(`head meta[${attr}="${key}"]`);
@@ -115,7 +116,7 @@ try {
     }
   };
   const started = Date.now();
-  await page.goto(url);
+  await page.goto(entry);
   await ready();
   checks.readyMs = Date.now() - started;
   console.log("First result (ms)", checks.readyMs);
@@ -352,7 +353,7 @@ try {
   }
   checks.layout = true;
   slow = true;
-  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.goto(entry, { waitUntil: "domcontentloaded" });
   assert.ok(await page.isDisabled("#pick"));
   await page.getByText(/about 16 MiB/).waitFor();
   await ready();

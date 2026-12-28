@@ -173,9 +173,14 @@ node browser/pack.mjs
 wrangler deploy --config browser/wrangler.toml --dry-run
 ```
 
-For an approved release, select the correct Cloudflare account and use
-`wrangler deploy --config browser/wrangler.toml --strict`. Keep the manifest
-outside the served directory. Repeat the checks against the public URL.
+The [portfolio project page](https://simone-ragusini.trail-seahorse.workers.dev/en/projects/speech-commands)
+opens the integrated demo. The standalone host redirects its root to that page
+and keeps the original build at `/original` for regression checks. The live
+verification below checks both the redirect and the standalone build.
+
+For an approved release, refresh the portfolio assets separately. Preserve the
+redirect and the `original.html` copy of the entry point when publishing to the
+standalone host. Keep the manifest outside the served directory.
 
 ```powershell
 node browser/verify-live.mjs

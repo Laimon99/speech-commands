@@ -36,7 +36,7 @@ try {
     result.cases.push([word, score]);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   };
-  await page.goto(url);
+  await page.goto(live ? url + "/original" : url);
   await expect("Stop");
   await page.tap("[data-key=up]");
   await expect("Up");
