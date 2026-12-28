@@ -6,7 +6,7 @@ The model reached **93.12% accuracy on 3,081 test examples**. When added
 noise matched the speech in power, accuracy fell to **82.02%**. Try the
 same experiment with your voice. The audio stays on your device.
 
-**[Try the live demo](https://speech-commands.trail-seahorse.workers.dev/)** · [Read the technical report](docs/final_report.md)
+**[Try the live demo](https://simone-ragusini.trail-seahorse.workers.dev/en/projects/speech-commands)** · [Read the technical report](docs/final_report.md)
 
 ![Speech Commands Lab showing the Stop waveform, a correct prediction with 99.53% confidence and four noise settings.](docs/images/speech-commands-lab.png)
 
@@ -136,6 +136,6 @@ No separate license is specified for the weights.
 
 [Google Speech Commands v0.01](https://research.google/blog/launching-the-speech-commands-dataset/)
 is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The [audio credits](https://speech-commands.trail-seahorse.workers.dev/credits)
+The [audio credits](https://simone-ragusini.trail-seahorse.workers.dev/lab/speech/credits)
 identify the recordings and how they were processed. See [CITATION.cff](CITATION.cff)
 to cite the project and dataset.
