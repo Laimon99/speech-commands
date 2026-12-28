@@ -1,6 +1,6 @@
 # Speech Commands Lab
 
-[Try the public demo](https://speech-commands.trail-seahorse.workers.dev/)
+[Try the public demo](https://simone-ragusini.trail-seahorse.workers.dev/en/projects/speech-commands)
 
 The browser matched all 3,081 saved Keras decisions. Of these, 2,869 were
 correct (93.12%). No training or model selection was repeated.
@@ -140,7 +140,7 @@ unused WASM variants. See [ONNX Runtime Web deployment](https://onnxruntime.ai/d
 
 ## Distribution and verification
 
-[Public credits](https://speech-commands.trail-seahorse.workers.dev/credits)
+[Public credits](https://simone-ragusini.trail-seahorse.workers.dev/lab/speech/credits)
 identify Pete Warden, Speech Commands v0.01, the source files, modifications,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the license texts.
 The original archive and background noise documentation specify the same terms.

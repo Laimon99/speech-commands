@@ -1,7 +1,7 @@
 # Three voice commands in the browser and offline
 
-To hear all three clips, open the [browser demo](https://speech-commands.trail-seahorse.workers.dev/),
-select **Try examples** and press **Play recording**. For the original audio, keep **Clean** selected.
+To hear all three clips, open the [browser demo](https://simone-ragusini.trail-seahorse.workers.dev/en/projects/speech-commands),
+select **Try the model**, then **Try examples** and press **Play recording**. For the original audio, keep **Clean** selected.
 
 To run the same examples offline with the saved Keras model, open a terminal in the repository root.
 For the local microphone and file upload interface, run `uv run --locked fdl-speech app`.
