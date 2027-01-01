@@ -15,7 +15,7 @@ authors = [
 dependencies = [
   "librosa==1.0.1",
   "matplotlib==3.11.2",
-  "numpy==2.5.5",
+  "numpy==2.6.0",
   "pandas==3.1.2",
   "pyyaml==6.0.5",
   "requests==2.34.2",
@@ -26,7 +26,7 @@ dependencies = [
   "streamlit==1.69.0",
   "tensorboard>=2.21.0",
   "tensorflow==2.22.1",
-  "typer==0.29.5",
+  "typer==0.31.0",
 ]
 
 [project.optional-dependencies]
